@@ -103,6 +103,9 @@ export type ItineraryItemRow = {
   created_at?: string;
   /** After-trip rating: 1 = 👍, -1 = 👎. */
   feedback?: 1 | -1 | null;
+  /** Bookable experiences (e.g. Viator): where to book; the affiliate link is kept as given. */
+  booking_url?: string | null;
+  provider?: string | null;
 };
 
 export type TripStopRow = {

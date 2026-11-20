@@ -28,15 +28,17 @@ async function db() {
   }
 }
 
-export async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+/** `ttlMs` shortens the default week, e.g. a day for prices. */
+export async function cached<T>(key: string, load: () => Promise<T>, ttlMs = CACHE_TTL_MS): Promise<T> {
+  const fresh = (at: number) => Date.now() - at < ttlMs;
   const hit = memory.get(key);
-  if (hit && isFresh(hit.at)) return hit.value as T;
+  if (hit && fresh(hit.at)) return hit.value as T;
 
   const supabase = await db();
   if (supabase) {
     try {
       const { data } = await supabase.from("places_cache").select("results, fetched_at").eq("query_key", key).maybeSingle();
-      if (data && isFresh(new Date(data.fetched_at).getTime())) {
+      if (data && fresh(new Date(data.fetched_at).getTime())) {
         memory.set(key, { at: new Date(data.fetched_at).getTime(), value: data.results });
         return data.results as T;
       }

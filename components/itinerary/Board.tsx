@@ -20,7 +20,8 @@ import type { BookingRow, IdeaPlace, ItineraryItemRow, TripRow, TripStopRow } fr
 import { DAY_COLORS, PACE_META, bookingsForDay, dayCost, dayKey, dayPace, fmtMoney, formatDay, groupByDay, lightenSuggestion, moveItem, stopForDay, stopStartDays, themeForDay } from "@/lib/itinerary";
 import { CardBody, SortableCard, type CardActions } from "./ItineraryCard";
 import { BookingChip } from "./BookingChip";
-import { IdeaPreview, IdeasTray, parseIdeaDragId } from "./IdeasTray";
+import { IdeaPreview, IdeasTray, TourPreview, parseIdeaDragId, parseTourDragId } from "./IdeasTray";
+import type { Experience } from "@/lib/viator";
 import { travelHint } from "@/lib/travel";
 
 export type DayActions = {
@@ -43,8 +44,11 @@ export function Board({
   onAddCustom,
   dayActions,
   onAddIdea,
+  onAddTour,
   pace = "balanced",
 }: {
+  /** Drop/add a bookable tour from the tray into a day at a position. */
+  onAddTour: (exp: Experience, stop: TripStopRow, day: number, index: number) => void;
   /** The traveller's preferred pace from the quiz (drives the pace meter). */
   pace?: "slow" | "balanced" | "packed";
   trip: TripRow;
@@ -69,6 +73,7 @@ export function Board({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeTour, setActiveTour] = useState<Experience | null>(null);
   const [activeIdea, setActiveIdea] = useState<IdeaPlace | null>(null);
   const snapshot = useRef<ItineraryItemRow[]>([]);
   const grouped = groupByDay(items, trip.days);
@@ -93,12 +98,16 @@ export function Board({
       setActiveIdea((e.active.data.current?.idea as IdeaPlace) ?? null);
       return;
     }
+    if (parseTourDragId(id)) {
+      setActiveTour((e.active.data.current?.exp as Experience) ?? null);
+      return;
+    }
     snapshot.current = items;
     setActiveId(id);
   }
 
   function onDragOver(e: DragOverEvent) {
-    if (!e.over || parseIdeaDragId(String(e.active.id))) return;
+    if (!e.over || parseIdeaDragId(String(e.active.id)) || parseTourDragId(String(e.active.id))) return;
     const activeIdStr = String(e.active.id);
     const overId = String(e.over.id);
     setItems((prev) => {
@@ -112,6 +121,15 @@ export function Board({
   function onDragEnd(e: DragEndEvent) {
     setActiveId(null);
     const activeIdStr = String(e.active.id);
+    const tourRef = parseTourDragId(activeIdStr);
+    if (tourRef) {
+      setActiveTour(null);
+      const exp = e.active.data.current?.exp as Experience | undefined;
+      const stop = stops.find((s) => s.id === tourRef.stopId);
+      const to = e.over ? locate(String(e.over.id), items) : null;
+      if (exp && stop && to) onAddTour(exp, stop, to.day, to.index);
+      return;
+    }
     const ideaRef = parseIdeaDragId(activeIdStr);
     if (ideaRef) {
       setActiveIdea(null);
@@ -148,6 +166,7 @@ export function Board({
       onDragCancel={() => {
         setActiveId(null);
         setActiveIdea(null);
+        setActiveTour(null);
         if (snapshot.current.length) setItems(() => snapshot.current);
       }}
     >
@@ -170,10 +189,16 @@ export function Board({
           />
         ))}
       </div>
-      <IdeasTray stops={stops} onAdd={(idea, stop, day) => onAddIdea(idea, stop, day, Number.MAX_SAFE_INTEGER)} />
+      <IdeasTray
+        stops={stops}
+        currency={trip.currency}
+        onAdd={(idea, stop, day) => onAddIdea(idea, stop, day, Number.MAX_SAFE_INTEGER)}
+        onAddTour={(exp, stop, day) => onAddTour(exp, stop, day, Number.MAX_SAFE_INTEGER)}
+      />
       <DragOverlay>
         {active && <CardBody item={active} currency={trip.currency} color={stopInfo(stops, active.day_index)?.color ?? DAY_COLORS[active.day_index % DAY_COLORS.length]} overlay />}
         {activeIdea && <IdeaPreview idea={activeIdea} />}
+        {activeTour && <TourPreview exp={activeTour} />}
       </DragOverlay>
     </DndContext>
   );

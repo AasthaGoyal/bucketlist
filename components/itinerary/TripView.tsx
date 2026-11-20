@@ -13,6 +13,7 @@ import { Board, type DayActions } from "./Board";
 import { AtAGlance } from "./AtAGlance";
 import { BookingModal } from "./BookingModal";
 import { SaveTripDialog } from "./SaveTripDialog";
+import type { Experience } from "@/lib/viator";
 import { TripCover } from "./TripCover";
 import { ShareButton } from "./ShareButton";
 import type { CardActions } from "./ItineraryCard";
@@ -177,6 +178,42 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
   }
 
   const [busyDay, setBusyDay] = useState<number | null>(null);
+
+  /** Put a bookable tour (Viator) into a day (at `index`, or the end). */
+  async function addTour(exp: Experience, stop: TripStopRow, day: number, index: number) {
+    const dayItems = groupByDay(items, trip.days)[day] ?? [];
+    const at = Math.min(index, dayItems.length);
+    const prev = dayItems[at - 1]?.sort_order;
+    const next = dayItems[at]?.sort_order;
+    const sort_order = prev == null ? (next ?? 20) - 10 : next == null ? prev + 10 : Math.floor((prev + next) / 2);
+    const owner = stopForDay(stops, day)?.stop ?? stop;
+    const long = (exp.durationMin ?? 0) >= 300;
+    const price = exp.fromPrice != null ? `from ${fmtMoney(exp.fromPrice, exp.currency)}` : null;
+    const { data, error } = await supabase
+      .from("itinerary_items")
+      .insert({
+        trip_id: trip.id,
+        stop_id: owner.id,
+        day_index: day,
+        sort_order,
+        time_slot: long ? "morning" : "afternoon",
+        title: exp.title,
+        emoji: "🎟️",
+        category: "tour",
+        rating: exp.rating,
+        review_count: exp.reviews,
+        est_cost: exp.fromPrice != null && exp.currency === trip.currency ? exp.fromPrice : null,
+        duration_min: exp.durationMin,
+        booking_url: exp.url,
+        provider: "viator",
+        why_for_you: ["🎟️ Bookable tour", price, exp.freeCancellation ? "free cancellation" : null].filter(Boolean).join(" · "),
+      })
+      .select()
+      .single();
+    if (error) return flash(/booking_url|provider/.test(error.message) ? "😕 Tours need a quick database update (migration 007)." : `😕 ${error.message}`);
+    setItemsState((xs) => [...xs, data as ItineraryItemRow]);
+    flash(`🎟️ Added to Day ${day + 1}. Book it on Viator when you're ready.`);
+  }
 
   /** Put an idea from the tray into a day (at `index`, or the end). */
   async function addIdea(idea: IdeaPlace, stop: TripStopRow, day: number, index: number) {
@@ -580,6 +617,7 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
           stops={stops}
           dayActions={dayActions}
           onAddIdea={addIdea}
+          onAddTour={addTour}
           trip={trip}
           items={items}
           bookings={bookings}

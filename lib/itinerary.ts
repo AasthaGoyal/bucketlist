@@ -211,7 +211,7 @@ export function checkedAgo(iso: string | null | undefined, now = new Date()) {
 
 /** Places that came from live data (have a Google place id) vs the traveller's own additions. */
 export function checkedCount(items: Pick<ItineraryItemRow, "place_id" | "category">[]) {
-  const real = items.filter((i) => i.category !== "transport");
+  const real = items.filter((i) => i.category !== "transport" && i.category !== "tour");
   return { checked: real.filter((i) => !!i.place_id).length, own: real.filter((i) => !i.place_id).length };
 }
 

@@ -111,6 +111,17 @@ export function CardBody({ item, currency, color, busy, actions, dragProps, over
             {!!item.duration_min && <span>⏱ {fmtDuration(item.duration_min)}</span>}
           </div>
           {item.why_for_you && <p className="mt-2 text-[13px] leading-snug text-ink/80">{item.why_for_you}</p>}
+          {item.booking_url && (
+            <a
+              {...noDrag}
+              href={item.booking_url}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              className="mt-2 inline-flex items-center gap-1 rounded-full bg-sun px-3 py-1 text-xs font-bold text-on-sun shadow-sm hover:brightness-105"
+            >
+              Book on Viator ↗
+            </a>
+          )}
           {item.place_id && (
             <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-leaf-tint px-2 py-0.5 text-[11px] font-semibold text-sea" title="Open, rated 4.0+ with 50+ reviews and reviewed in the last year when we checked">
               ✅ Checked {checkedAgo(item.created_at) ?? "live"}

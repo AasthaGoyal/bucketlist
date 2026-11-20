@@ -11,6 +11,7 @@ import { fmtMoney } from "@/lib/itinerary";
 import { MonthStrip, SeasonBoxes, WeatherSkeleton } from "./Weather";
 import { inspoPhoto } from "@/lib/inspiration";
 import { usePhoto } from "@/components/usePhoto";
+import { TopExperiences } from "./TopExperiences";
 
 const TIER_META: Record<BudgetTier, { emoji: string; label: string }> = {
   backpacker: { emoji: "🎒", label: "Backpacker" },
@@ -207,6 +208,7 @@ export function DestinationCard({
           )}
         </div>
       </div>
+      {legs[0] && <TopExperiences name={legs[0].name} lat={legs[0].lat} lng={legs[0].lng} currency={currency} />}
     </motion.section>
   );
 }

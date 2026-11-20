@@ -52,6 +52,11 @@ export function ReadOnlyDays({ trip, items, stops, showCost = true }: { trip: Pi
                       </p>
                       {it.address && <p className="mt-0.5 text-xs text-muted">📍 {it.address}</p>}
                       {it.why_for_you && <p className="mt-1 text-sm text-ink/85">{it.why_for_you}</p>}
+                      {it.booking_url && (
+                        <a href={it.booking_url} target="_blank" rel="noopener noreferrer sponsored" className="mt-1 inline-block text-sm font-semibold text-brand underline underline-offset-2">
+                          🎟️ Book on Viator ↗
+                        </a>
+                      )}
                     </div>
                   </li>
                 ))}
