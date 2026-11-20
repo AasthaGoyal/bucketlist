@@ -4,7 +4,7 @@
  * Wikimedia's thumbnail service to a standard width. Each photo links back to its Commons page (credit).
  */
 import { cached } from "./places-cache";
-import { searchUnsplash, trackDownload, unsplashCredit, unsplashUrl } from "./unsplash";
+import { UnsplashBusyError, searchUnsplash, trackDownload, unsplashCredit, unsplashUrl } from "./unsplash";
 
 export type Photo = { url: string; small: string; credit: string; page: string };
 
@@ -55,7 +55,12 @@ export async function photoFor(...titles: (string | null | undefined)[]): Promis
     return await cached(`photo2:${list.join("|").toLowerCase()}`, async () => {
       // 1. Unsplash: bright, professional travel photos (when a key is set)
       for (const t of list.slice(0, 1)) {
-        const best = (await searchUnsplash(t.replace(/^Tourism in /, ""), 10).catch(() => []))[0];
+        const best = (
+          await searchUnsplash(t.replace(/^Tourism in /, ""), 10).catch((e) => {
+            if (e instanceof UnsplashBusyError) throw e; // skip the cache; fall back below
+            return [];
+          })
+        )[0];
         if (best) {
           await trackDownload(best);
           const credit = unsplashCredit({ author: best.user.name, authorUrl: best.user.links.html });
@@ -69,7 +74,13 @@ export async function photoFor(...titles: (string | null | undefined)[]): Promis
       }
       return null;
     });
-  } catch {
+  } catch (e) {
+    if (!(e instanceof UnsplashBusyError)) return null;
+    // Unsplash busy: use Wikipedia for now without caching, so Unsplash is tried again next time
+    for (const t of list) {
+      const p = photoFromSummary((await summary(t).catch(() => null)) ?? {});
+      if (p) return p;
+    }
     return null;
   }
 }

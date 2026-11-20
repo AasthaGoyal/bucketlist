@@ -70,12 +70,16 @@ export function toPick(r: UnsplashResult): UnsplashPick {
   return { id: r.id, raw: r.urls.raw, alt: r.alt_description ?? "", author: r.user.name, authorUrl: r.user.links.html, color: r.color ?? "", likes: r.likes };
 }
 
+/** Unsplash's hourly limit is used up: try again later (don't remember fallbacks). */
+export class UnsplashBusyError extends Error {}
+
 /** Server-side search (needs UNSPLASH_ACCESS_KEY). Returns ranked results, best first. */
 export async function searchUnsplash(query: string, perPage = 15): Promise<UnsplashResult[]> {
   const key = process.env.UNSPLASH_ACCESS_KEY;
   if (!key) return [];
   const url = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}&per_page=${perPage}&orientation=landscape&content_filter=high&order_by=relevant`;
   const res = await fetch(url, { headers: { Authorization: `Client-ID ${key}`, "Accept-Version": "v1" }, signal: AbortSignal.timeout(8000) });
+  if (res.status === 403 || res.status === 429) throw new UnsplashBusyError();
   if (!res.ok) return [];
   const json = (await res.json()) as { results: UnsplashResult[] };
   return rankPhotos(json.results ?? []);
