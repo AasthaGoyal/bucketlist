@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { createClient } from "@/lib/supabase/client";
 import { CURRENCIES } from "@/lib/currency";
-import { allCountries, currencyForCountry } from "@/lib/countries";
+import { currencyForCountry } from "@/lib/countries";
+import { CountryInput } from "@/components/forms/CountryInput";
 import { friendlyAuthError, validateSignup, type FieldErrors, type SignupInput } from "@/lib/auth-validation";
 import { AuthShell, FieldError } from "@/components/auth/AuthShell";
 
@@ -19,7 +20,6 @@ export default function SignupPage() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<React.ReactNode>("");
   const set = <K extends keyof SignupInput>(k: K, v: SignupInput[K]) => setF((x) => ({ ...x, [k]: v }));
-  const countries = useMemo(() => allCountries(), []);
   // home country fills in the currency, until the person picks a currency themselves
   const [currencyTouched, setCurrencyTouched] = useState(false);
   const [currencyNote, setCurrencyNote] = useState("");
@@ -110,10 +110,7 @@ export default function SignupPage() {
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_120px]">
           <div>
             <label className="label" htmlFor="home">Home country</label>
-            <input id="home" className="input" list="signup-countries" autoComplete="country-name" placeholder="e.g. New Zealand" value={f.homeCountry} onChange={(e) => setHome(e.target.value)} />
-            <datalist id="signup-countries">
-              {countries.map((c) => <option key={c.iso2} value={c.name} />)}
-            </datalist>
+            <CountryInput id="home" value={f.homeCountry} onChange={setHome} />
             <FieldError msg={errors.homeCountry} />
           </div>
           <div>

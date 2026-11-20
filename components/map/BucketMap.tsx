@@ -408,7 +408,7 @@ function CountrySearch({ onPick }: { onPick: (c: CountryFeature) => void }) {
           setActive(0);
         }}
         onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onBlur={() => setTimeout(() => setOpen(false), 200)}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, hits.length - 1)); }
           if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
@@ -424,8 +424,12 @@ function CountrySearch({ onPick }: { onPick: (c: CountryFeature) => void }) {
             return (
               <li key={h.c.id} role="option" aria-selected={i === active}>
                 <button
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => pick(i)}
+                  type="button"
+                  // pointerdown fires before the input loses focus on phones, so the tap always lands
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    pick(i);
+                  }}
                   className={clsx("flex w-full items-center gap-3 px-4 py-2.5 text-left", i === active ? "bg-surface-2" : "hover:bg-surface-2")}
                 >
                   <span className="text-xl" aria-hidden>{g ? flag(g.iso2) : "🌍"}</span>

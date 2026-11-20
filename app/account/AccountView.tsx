@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { CURRENCIES } from "@/lib/currency";
-import { allCountries, currencyForCountry } from "@/lib/countries";
+import { currencyForCountry } from "@/lib/countries";
+import { CountryInput } from "@/components/forms/CountryInput";
 import { TYPE_LABELS } from "@/lib/quiz";
 import { initials } from "@/components/Nav";
 import { SkyHero } from "@/components/SkyHero";
@@ -34,7 +35,6 @@ export function AccountView({ email, joined, hasPassword, currency: initialCurre
   const router = useRouter();
   const [name, setName] = useState(profile.name);
   const [home, setHome] = useState(profile.home_country);
-  const countries = useMemo(() => allCountries(), []);
   const [currencyTouched, setCurrencyTouched] = useState(false);
   const [currencyNote, setCurrencyNote] = useState("");
   /** A new home country suggests its currency (unless you've just picked one yourself). */
@@ -140,10 +140,7 @@ export function AccountView({ email, joined, hasPassword, currency: initialCurre
           </div>
           <div>
             <label className="label" htmlFor="home">Home country</label>
-            <input id="home" className="input" list="countries" value={home} onChange={(e) => changeHome(e.target.value)} placeholder="e.g. New Zealand" />
-            <datalist id="countries">
-              {countries.map((c) => <option key={c.iso2} value={c.name} />)}
-            </datalist>
+            <CountryInput id="home" value={home} onChange={changeHome} />
           </div>
           <div>
             <label className="label" htmlFor="cur">Preferred currency</label>
