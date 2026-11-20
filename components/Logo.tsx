@@ -1,0 +1,37 @@
+import Image from "next/image";
+import clsx from "clsx";
+
+/**
+ * Bucketlist lockup: the round logo artwork + the wordmark "Bucket" (navy) "list" (sunshine with a
+ * navy outline), like the full logo. `hero` shows the full artwork large.
+ */
+export function Logo({ size = "md", className }: { size?: "sm" | "md" | "lg"; className?: string }) {
+  const px = size === "lg" ? 72 : size === "sm" ? 34 : 44;
+  const text = size === "lg" ? "text-4xl" : size === "sm" ? "text-xl" : "text-2xl";
+  const stroke = size === "lg" ? 5 : 3.5;
+  return (
+    <span className={clsx("inline-flex items-center gap-2", className)} aria-label="Bucketlist">
+      <Image src="/brand/bucketlist-logo-160.png" alt="" width={px} height={px} className="rounded-[10px] shadow-sm" priority />
+      <span className={clsx(text, "font-black leading-none tracking-tight text-brand")} aria-hidden>
+        Bucket
+        <span className="text-sun" style={{ WebkitTextStroke: `${stroke}px var(--on-sun)`, paintOrder: "stroke fill" }}>
+          list
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/** The full colourful logo artwork, big. */
+export function LogoArt({ className, priority }: { className?: string; priority?: boolean }) {
+  return (
+    <Image
+      src="/brand/bucketlist-logo-640.png"
+      alt="Bucketlist: a globe ringed by world landmarks with a plane flying around it"
+      width={640}
+      height={640}
+      priority={priority}
+      className={clsx("h-auto w-full drop-shadow-[0_16px_28px_rgba(11,58,126,0.22)]", className)}
+    />
+  );
+}

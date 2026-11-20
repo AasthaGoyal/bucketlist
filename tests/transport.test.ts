@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { applyLive, chooseDefault, chosenOption, everydayOptions, legBetween, parseSbbDuration, railPassTips, sbbStationName, scenicOptions, type LegPlace } from "@/lib/transport";
+
+const P = (name: string, lat: number, lng: number, iso2: string): LegPlace => ({ name, lat, lng, iso2 });
+const lucerne = P("Lucerne", 47.05, 8.309, "CH");
+const interlaken = P("Interlaken", 46.686, 7.863, "CH");
+const zermatt = P("Zermatt", 46.02, 7.749, "CH");
+const stmoritz = P("St. Moritz", 46.498, 9.838, "CH");
+const zurich = P("Zurich", 47.377, 8.54, "CH");
+const paris = P("Paris", 48.857, 2.352, "FR");
+const rome = P("Rome", 41.903, 12.496, "IT");
+const athens = P("Athens", 37.984, 23.728, "GR");
+const santorini = P("Santorini", 36.393, 25.461, "GR");
+const naxos = P("Naxos", 37.105, 25.376, "GR");
+
+describe("scenic routes", () => {
+  it("Lucerne → Interlaken suggests the Luzern–Interlaken Express", () => {
+    const o = scenicOptions(lucerne, interlaken);
+    expect(o[0].title).toBe("Luzern–Interlaken Express");
+    expect(o[0].durationMin).toBeGreaterThan(90);
+    expect(o[0].durationMin).toBeLessThan(130);
+  });
+  it("Zermatt → St. Moritz suggests the Glacier Express (full route)", () => {
+    const o = scenicOptions(zermatt, stmoritz);
+    expect(o.map((x) => x.routeId)).toContain("glacier-express");
+    expect(o.find((x) => x.routeId === "glacier-express")!.durationMin).toBe(480);
+  });
+  it("works in reverse and for a section of a route", () => {
+    expect(scenicOptions(interlaken, lucerne)[0].routeId).toBe("luzern-interlaken");
+    const chur = P("Chur", 46.853, 9.529, "CH");
+    const section = scenicOptions(zermatt, chur).find((x) => x.routeId === "glacier-express")!;
+    expect(section.title).toContain("section");
+    expect(section.durationMin).toBeLessThan(480);
+  });
+  it("finds nothing scenic between unrelated places", () => {
+    expect(scenicOptions(paris, rome)).toHaveLength(0);
+  });
+});
+
+describe("everyday options", () => {
+  it("Paris → Zurich is a train of roughly 4 hours", () => {
+    const o = everydayOptions(paris, zurich)[0];
+    expect(["highspeed", "train"]).toContain(o.kind);
+    expect(o.durationMin).toBeGreaterThan(180);
+    expect(o.durationMin).toBeLessThan(330);
+  });
+  it("Rome → Athens is a flight", () => {
+    expect(everydayOptions(rome, athens)[0].kind).toBe("flight");
+  });
+  it("Santorini → Naxos is a ferry", () => {
+    expect(everydayOptions(santorini, naxos)[0].kind).toBe("ferry");
+  });
+});
+
+describe("choosing", () => {
+  it("picks scenic when it's not much slower, fastest when it is (unless they love views)", () => {
+    const short = legBetween(lucerne, interlaken);
+    expect(chosenOption(short).kind).toBe("scenic");
+    const long = legBetween(zermatt, stmoritz);
+    expect(chosenOption(long).kind).not.toBe("scenic");
+    expect(chooseDefault(long.options, ["viewpoints"])).toBe("scenic:glacier-express");
+  });
+  it("suggests a Swiss Travel Pass for 3+ Swiss train legs", () => {
+    const legs = [legBetween(zurich, lucerne), legBetween(lucerne, interlaken), legBetween(interlaken, zermatt)];
+    expect(railPassTips(legs).map((t) => t.iso2)).toContain("CH");
+    expect(railPassTips(legs.slice(0, 1))).toHaveLength(0);
+  });
+});
+
+describe("live Swiss timetable", () => {
+  it("uses official station names", () => {
+    expect(sbbStationName("Lucerne")).toBe("Luzern");
+    expect(sbbStationName("Interlaken")).toBe("Interlaken Ost");
+    expect(sbbStationName("Somewhere")).toBe("Somewhere");
+  });
+  it("parses durations", () => {
+    expect(parseSbbDuration("00d01:48:00")).toBe(108);
+    expect(parseSbbDuration("01d02:00:00")).toBe(1560);
+  });
+  it("applies live times, but ignores matches at the wrong station", () => {
+    const leg = legBetween(zurich, lucerne);
+    const live = { durationMin: 41, changes: 0, categories: ["IR"], fromStation: { lat: 47.378, lng: 8.54 }, toStation: { lat: 47.05, lng: 8.31 } };
+    const t = applyLive(leg, live).options.find((o) => o.kind === "train")!;
+    expect(t).toMatchObject({ durationMin: 41, changes: 0, live: true });
+    const wrong = { ...live, toStation: { lat: 46.68, lng: 6.8 } }; // "Lucens"
+    expect(applyLive(leg, wrong).options.find((o) => o.kind === "train")!.live).toBe(false);
+  });
+});

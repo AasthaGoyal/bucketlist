@@ -1,0 +1,13 @@
+export const metadata = { title: "Privacy · Bucketlist" };
+
+export default function PrivacyPage() {
+  return (
+    <article className="mx-auto max-w-2xl space-y-4 leading-relaxed">
+      <p className="rounded-xl bg-sun/15 p-3 text-sm">📝 Draft placeholder. Replace with a real privacy policy before launching publicly.</p>
+      <h1 className="font-display text-3xl font-bold">Privacy policy</h1>
+      <p>We store what you give us to run the app: your name, email, home country, currency, travel preferences, bucket list, trips and bookings. Your data is private to your account.</p>
+      <p>To build itineraries we send trip details (destination, dates, interests, but not your name or email) to an AI provider and to Google Places. Booking emails you paste are sent to the AI provider to read the details.</p>
+      <p>We use your email only to verify your account and reset your password. You can ask the app owner to delete your account at any time.</p>
+    </article>
+  );
+}

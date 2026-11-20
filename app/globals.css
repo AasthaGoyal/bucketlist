@@ -1,26 +1,164 @@
 @import "tailwindcss";
+/* Always bright: Tailwind's dark: classes only apply under a .dark class, which we never set. */
+@custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Bucketlist "Bright sky" tokens: colours from the logo. ALWAYS LIGHT (no dark theme, by design).
+ * Navy = brand & text links · sunshine = the ONE main action per screen · leaf/pin = meaning
+ * (visited / warnings) · sky & sunset = decoration (hero gradients, postcards, stamps).
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  /* neutrals: a whisper of sky */
+  --bg: #f2f8fe;
+  --surface: #ffffff;
+  --surface-2: #e6f1fb;
+  --line: #d3e3f2;
+  --ink: #0e2240;
+  --muted: #4f5f75;
+  /* brand & action */
+  --brand: #0b3a7e;         /* navy */
+  --on-brand: #ffffff;
+  --sun: #fdc520;           /* sunshine: the one main action */
+  --on-sun: #0b3a7e;
+  --sun-tint: #fff2c7;
+  /* meaning */
+  --sea: #36730d;           /* leaf-ink: fresh / visited text */
+  --on-sea: #ffffff;
+  --leaf: #73bb1c;
+  --leaf-tint: #eaf5dc;
+  --pin: #dd4311;
+  --pin-ink: #b5340b;
+  --pin-tint: #fce8df;
+  /* decoration */
+  --logo-sky: #39a5f8;
+  --sky-top: #74c3fb;       /* hero gradient (navy text on it ≥ 5:1) */
+  --sky-bottom: #e3f4ff;
+  --sunset: #f99714;
+  --sky: #0b3a7e;           /* legacy alias → navy */
+  /* map */
+  --land: #e9efe0;
+  --ocean: #d9ecfb;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-sea: var(--sea);
+  --color-on-sea: var(--on-sea);
+  --color-sun: var(--sun);
+  --color-on-sun: var(--on-sun);
+  --color-sun-tint: var(--sun-tint);
+  --color-leaf: var(--leaf);
+  --color-leaf-tint: var(--leaf-tint);
+  --color-pin: var(--pin);
+  --color-pin-ink: var(--pin-ink);
+  --color-pin-tint: var(--pin-tint);
+  --color-sky: var(--sky);
+  --color-logo-sky: var(--logo-sky);
+  --color-sunset: var(--sunset);
+  --font-hand: var(--font-hand);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  /* full-width sections (e.g. the At a glance map) must never cause sideways scrolling */
+  overflow-x: clip;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+}
+/* everyday action: navy */
+@utility btn-primary {
+  @apply btn bg-brand text-on-brand shadow-sm hover:brightness-110;
+}
+/* THE one main action per screen: sunshine with navy text (the wordmark pairing) */
+@utility btn-cta {
+  @apply btn bg-sun text-on-sun shadow-sm hover:brightness-105;
+}
+@utility btn-ghost {
+  @apply btn border border-line bg-surface hover:bg-surface-2;
+}
+@utility card {
+  @apply rounded-[20px] border border-line bg-surface shadow-[0_1px_2px_rgba(14,34,64,0.06),0_6px_18px_rgba(14,34,64,0.06)];
+}
+@utility input {
+  @apply w-full rounded-[10px] border border-line bg-surface px-4 py-3 text-base text-ink outline-none placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/20;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-muted;
+}
+
+/* keyboard focus is always visible: 2px navy ring */
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+/* ───────── Bright sky pieces ───────── */
+.sky-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sky-top) 0%, #a9dafd 55%, var(--sky-bottom) 100%);
+}
+/* soft cartoon clouds, like the logo's */
+.cloud {
+  position: absolute;
+  height: 38px;
+  border-radius: 999px;
+  background: #fff;
+  opacity: 0.92;
+  filter: drop-shadow(0 6px 10px rgba(11, 58, 126, 0.08));
+  pointer-events: none;
+}
+.cloud::before,
+.cloud::after {
+  content: "";
+  position: absolute;
+  background: #fff;
+  border-radius: 999px;
+}
+.cloud::before { width: 46%; height: 150%; left: 14%; bottom: 30%; }
+.cloud::after { width: 34%; height: 120%; right: 16%; bottom: 35%; }
+@keyframes drift { from { transform: translateX(0); } to { transform: translateX(40px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .cloud { animation: drift 14s ease-in-out infinite alternate; }
+}
+
+/* postcards: white border, a little tilt */
+.postcard {
+  background: #fff;
+  padding: 8px 8px 12px;
+  border-radius: 14px;
+  box-shadow: 0 2px 4px rgba(14, 34, 64, 0.08), 0 10px 24px rgba(14, 34, 64, 0.1);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.postcard:hover { transform: rotate(-1.2deg) translateY(-3px); box-shadow: 0 4px 8px rgba(14, 34, 64, 0.1), 0 18px 36px rgba(14, 34, 64, 0.14); }
+@media (prefers-reduced-motion: reduce) { .postcard:hover { transform: none; } }
+
+/* scroll rows (postcards) without a visible scrollbar */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes spinGlobe { from { transform: rotate(0deg) scale(1); } 50% { transform: rotate(540deg) scale(1.15); } to { transform: rotate(1080deg) scale(1); } }
+
+@media print {
+  body { background: #fff; }
+  @page { margin: 14mm; }
 }
