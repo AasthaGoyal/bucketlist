@@ -49,8 +49,8 @@ export default async function Landing() {
               <Link href="/login" className="btn border border-brand/20 bg-white/80 px-8 py-3.5 text-base text-brand hover:bg-white">Log in</Link>
             </div>
           </div>
-          <div className="mx-auto w-64 sm:w-80 md:w-full md:max-w-[420px]">
-            <LogoArt priority className="rounded-[40px]" />
+          <div className="mx-auto -my-6 w-72 sm:w-96 md:w-full md:max-w-[500px]">
+            <LogoArt priority />
           </div>
         </div>
       </SkyHero>

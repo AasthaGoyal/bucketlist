@@ -106,8 +106,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               <Link href="/map" className="btn border border-brand/20 bg-white/80 px-6 py-3 text-base text-brand hover:bg-white">🗺️ My Dream map</Link>
             </div>
           </div>
-          <div className="mx-auto w-56 sm:w-64 md:w-full md:max-w-[300px]">
-            <LogoArt priority className="rounded-[36px]" />
+          <div className="mx-auto -my-4 w-64 sm:w-72 md:w-full md:max-w-[380px]">
+            <LogoArt priority />
           </div>
         </div>
       </SkyHero>

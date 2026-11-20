@@ -11,7 +11,7 @@ export function Logo({ size = "md", className }: { size?: "sm" | "md" | "lg"; cl
   const stroke = size === "lg" ? 5 : 3.5;
   return (
     <span className={clsx("inline-flex items-center gap-2", className)} aria-label="Bucketlist">
-      <Image src="/brand/bucketlist-logo-160.png" alt="" width={px} height={px} className="rounded-[10px] shadow-sm" priority />
+      <Image src="/brand/bucketlist-logo-cutout-160.png" alt="" width={px} height={px} className="drop-shadow-[0_2px_3px_rgba(11,58,126,0.25)]" priority />
       <span className={clsx(text, "font-black leading-none tracking-tight text-brand")} aria-hidden>
         Bucket
         <span className="text-sun" style={{ WebkitTextStroke: `${stroke}px var(--on-sun)`, paintOrder: "stroke fill" }}>
@@ -22,16 +22,16 @@ export function Logo({ size = "md", className }: { size?: "sm" | "md" | "lg"; cl
   );
 }
 
-/** The full colourful logo artwork, big. */
+/** The full colourful logo artwork (background removed), big, gently floating in the sky. */
 export function LogoArt({ className, priority }: { className?: string; priority?: boolean }) {
   return (
     <Image
-      src="/brand/bucketlist-logo-640.png"
+      src="/brand/bucketlist-logo-cutout-720.png"
       alt="Bucketlist: a globe ringed by world landmarks with a plane flying around it"
-      width={640}
-      height={640}
+      width={720}
+      height={720}
       priority={priority}
-      className={clsx("h-auto w-full drop-shadow-[0_16px_28px_rgba(11,58,126,0.22)]", className)}
+      className={clsx("h-auto w-full drop-shadow-[0_18px_24px_rgba(11,58,126,0.25)] motion-safe:animate-[float_6s_ease-in-out_infinite]", className)}
     />
   );
 }
