@@ -8,6 +8,7 @@ const DAY = 86_400_000;
 export const FALLBACK_RATES: Record<string, number> = {
   USD: 1, EUR: 0.9, GBP: 0.76, CHF: 0.84, INR: 94, AUD: 1.47, CAD: 1.43, JPY: 160, SGD: 1.29, AED: 3.67,
   NZD: 1.81, THB: 34, ZAR: 17, MXN: 18.6, BRL: 5.7, SEK: 10, NOK: 9.6, DKK: 6.8, PLN: 4, CZK: 22, HUF: 330, TRY: 50,
+  BGN: 1.76, CNY: 7.2, HKD: 7.8, IDR: 16500, ILS: 3.7, ISK: 138, KRW: 1400, MYR: 4.4, PHP: 58, RON: 4.6,
 };
 
 let cache: { at: number; rates: Record<string, number> } | null = null;

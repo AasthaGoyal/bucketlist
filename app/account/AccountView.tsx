@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { CURRENCIES } from "@/lib/currency";
-import { COUNTRIES } from "@/lib/guide/destinations";
+import { allCountries, currencyForCountry } from "@/lib/countries";
 import { TYPE_LABELS } from "@/lib/quiz";
 import { initials } from "@/components/Nav";
 import { SkyHero } from "@/components/SkyHero";
@@ -34,6 +34,18 @@ export function AccountView({ email, joined, hasPassword, currency: initialCurre
   const router = useRouter();
   const [name, setName] = useState(profile.name);
   const [home, setHome] = useState(profile.home_country);
+  const countries = useMemo(() => allCountries(), []);
+  const [currencyTouched, setCurrencyTouched] = useState(false);
+  const [currencyNote, setCurrencyNote] = useState("");
+  /** A new home country suggests its currency (unless you've just picked one yourself). */
+  function changeHome(v: string) {
+    setHome(v);
+    if (currencyTouched) return;
+    const r = currencyForCountry(v);
+    if (!r.native || r.currency === currency) return;
+    setCurrency(r.currency);
+    setCurrencyNote(r.supported ? `Switched to ${r.currency} for your new home country. Change it if you prefer.` : `We can't show prices in ${r.native} yet, so we'll use USD.`);
+  }
   const [currency, setCurrency] = useState(initialCurrency ?? "USD");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -128,17 +140,26 @@ export function AccountView({ email, joined, hasPassword, currency: initialCurre
           </div>
           <div>
             <label className="label" htmlFor="home">Home country</label>
-            <input id="home" className="input" list="countries" value={home} onChange={(e) => setHome(e.target.value)} placeholder="e.g. New Zealand" />
+            <input id="home" className="input" list="countries" value={home} onChange={(e) => changeHome(e.target.value)} placeholder="e.g. New Zealand" />
             <datalist id="countries">
-              {COUNTRIES.map((c) => <option key={c.id} value={c.name} />)}
+              {countries.map((c) => <option key={c.iso2} value={c.name} />)}
             </datalist>
           </div>
           <div>
             <label className="label" htmlFor="cur">Preferred currency</label>
-            <select id="cur" className="input" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            <select
+              id="cur"
+              className="input"
+              value={currency}
+              onChange={(e) => {
+                setCurrencyTouched(true);
+                setCurrencyNote("");
+                setCurrency(e.target.value);
+              }}
+            >
               {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
             </select>
-            <p className="mt-1 text-xs text-muted">Budgets and new trips use this by default.</p>
+            <p className="mt-1 text-xs text-muted">{currencyNote || "Budgets and new trips use this by default."}</p>
           </div>
         </div>
         <div className="flex items-center gap-3">

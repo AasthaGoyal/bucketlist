@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { createClient } from "@/lib/supabase/client";
 import { CURRENCIES } from "@/lib/currency";
-import { COUNTRIES } from "@/lib/guide/destinations";
+import { allCountries, currencyForCountry } from "@/lib/countries";
 import { friendlyAuthError, validateSignup, type FieldErrors, type SignupInput } from "@/lib/auth-validation";
 import { AuthShell, FieldError } from "@/components/auth/AuthShell";
 
@@ -19,6 +19,18 @@ export default function SignupPage() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<React.ReactNode>("");
   const set = <K extends keyof SignupInput>(k: K, v: SignupInput[K]) => setF((x) => ({ ...x, [k]: v }));
+  const countries = useMemo(() => allCountries(), []);
+  // home country fills in the currency, until the person picks a currency themselves
+  const [currencyTouched, setCurrencyTouched] = useState(false);
+  const [currencyNote, setCurrencyNote] = useState("");
+  function setHome(v: string) {
+    set("homeCountry", v);
+    if (currencyTouched) return;
+    const r = currencyForCountry(v);
+    if (!r.native) return setCurrencyNote("");
+    set("currency", r.currency);
+    setCurrencyNote(r.supported ? "" : `We can't show prices in ${r.native} yet, so we'll use USD. You can change it.`);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -95,21 +107,31 @@ export default function SignupPage() {
           </div>
         </div>
         <p className="-mt-2 text-xs text-muted">8+ characters with at least one letter and one number.</p>
-        <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_120px]">
           <div>
             <label className="label" htmlFor="home">Home country</label>
-            <input id="home" className="input" list="signup-countries" autoComplete="country-name" placeholder="e.g. New Zealand" value={f.homeCountry} onChange={(e) => set("homeCountry", e.target.value)} />
+            <input id="home" className="input" list="signup-countries" autoComplete="country-name" placeholder="e.g. New Zealand" value={f.homeCountry} onChange={(e) => setHome(e.target.value)} />
             <datalist id="signup-countries">
-              {COUNTRIES.map((c) => <option key={c.id} value={c.name} />)}
+              {countries.map((c) => <option key={c.iso2} value={c.name} />)}
             </datalist>
             <FieldError msg={errors.homeCountry} />
           </div>
           <div>
             <label className="label" htmlFor="cur">Currency</label>
-            <select id="cur" className="input" value={f.currency} onChange={(e) => set("currency", e.target.value)}>
+            <select
+              id="cur"
+              className="input"
+              value={f.currency}
+              onChange={(e) => {
+                setCurrencyTouched(true);
+                setCurrencyNote("");
+                set("currency", e.target.value);
+              }}
+            >
               {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
             </select>
           </div>
+          {currencyNote && <p className="text-xs text-muted sm:col-span-2">{currencyNote}</p>}
         </div>
         <label className={clsx("flex items-start gap-3 rounded-xl border p-3 text-sm", errors.acceptTerms ? "border-pin" : "border-line")}>
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--brand)]" checked={f.acceptTerms} onChange={(e) => set("acceptTerms", e.target.checked)} />

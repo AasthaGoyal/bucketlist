@@ -12,6 +12,7 @@ import { usePhoto } from "@/components/usePhoto";
 import { countryByMapCode, flag } from "@/lib/guide/search";
 import { INSPO } from "@/lib/inspiration";
 import { bestLabel } from "@/lib/climate";
+import { matchCountries } from "@/lib/map-gestures";
 
 export type BucketItem = {
   id: string;
@@ -33,6 +34,7 @@ export function BucketMap({ initial }: { initial: BucketItem[] }) {
   const [items, setItems] = useState(initial);
   const [selected, setSelected] = useState<CountryFeature | null>(null);
   const [error, setError] = useState("");
+  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
 
   const countryRows = items.filter((i) => !i.place_name);
   const statusById = useMemo(() => new Map(countryRows.map((i) => [i.country_code, i.status])), [countryRows]);
@@ -109,7 +111,7 @@ export function BucketMap({ initial }: { initial: BucketItem[] }) {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <h1 className="font-display text-5xl font-semibold text-brand">Your Dream map 🌍</h1>
-            <p className="mt-2 max-w-md text-lg font-medium text-brand">Tap any country to add it to your bucket list or mark it visited.</p>
+            <p className="mt-2 max-w-md text-lg font-medium text-brand">Search or tap any country to add it to your bucket list or mark it visited.</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Bubble value={visited.length} label="visited" dot="var(--leaf)" />
@@ -122,8 +124,19 @@ export function BucketMap({ initial }: { initial: BucketItem[] }) {
         </div>
       </SkyHero>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <WorldMap statusById={statusById} pins={pins} selectedId={selected?.id ?? null} onSelect={setSelected} />
+      <CountrySearch
+        onPick={(c) => {
+          setSelected(c);
+          setFocus({ id: c.id, n: Date.now() });
+          // phones: the country panel sits under the map, so bring it into view
+          setTimeout(() => {
+            if (window.matchMedia("(max-width: 1023px)").matches) document.getElementById("country-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 250);
+        }}
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <WorldMap statusById={statusById} pins={pins} selectedId={selected?.id ?? null} onSelect={setSelected} focusId={focus} />
 
         <AnimatePresence mode="wait">
           {selected ? (
@@ -156,7 +169,7 @@ export function BucketMap({ initial }: { initial: BucketItem[] }) {
                   ))}
                 </ul>
               )}
-              <p className="mt-5 rounded-[14px] bg-surface-2 p-3 text-xs text-muted">💡 Tip: drag to move the map, scroll or use + / − to zoom.</p>
+              <p className="mt-5 rounded-[14px] bg-surface-2 p-3 text-xs text-muted">💡 Tip: drag to move the map. Pinch, double-tap, scroll or use + / − to zoom.</p>
             </motion.aside>
           )}
         </AnimatePresence>
@@ -280,7 +293,7 @@ function CountryPanel({
   }
 
   return (
-    <motion.aside initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="card overflow-hidden">
+    <motion.aside id="country-panel" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="card scroll-mt-24 overflow-hidden">
       <div className="relative h-40 bg-surface-2">
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -358,5 +371,71 @@ function CountryPanel({
       </div>
       </div>
     </motion.aside>
+  );
+}
+
+/** 🔎 Type a country, pick from suggestions: opens it without tapping the map (handy on phones). */
+function CountrySearch({ onPick }: { onPick: (c: CountryFeature) => void }) {
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const list = useMemo(() => COUNTRIES.map((c) => ({ c, name: c.properties.name })), []);
+  const hits = matchCountries(q, list, 8);
+
+  function pick(i: number) {
+    const h = hits[i];
+    if (!h) return;
+    onPick(h.c);
+    setQ("");
+    setOpen(false);
+  }
+
+  return (
+    <div className="relative mx-auto max-w-xl">
+      <label htmlFor="country-search" className="sr-only">Search a country</label>
+      <input
+        id="country-search"
+        className="input rounded-full py-3 pl-11"
+        placeholder="Search a country, e.g. Japan"
+        autoComplete="off"
+        value={q}
+        role="combobox"
+        aria-expanded={open && hits.length > 0}
+        aria-controls="country-search-list"
+        onChange={(e) => {
+          setQ(e.target.value);
+          setOpen(true);
+          setActive(0);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, hits.length - 1)); }
+          if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+          if (e.key === "Enter") { e.preventDefault(); pick(active); }
+          if (e.key === "Escape") setOpen(false);
+        }}
+      />
+      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" aria-hidden>🔎</span>
+      {open && hits.length > 0 && (
+        <ul id="country-search-list" role="listbox" className="absolute inset-x-0 top-[3.4rem] z-30 overflow-hidden rounded-[20px] border border-line bg-white shadow-lg">
+          {hits.map((h, i) => {
+            const g = countryByMapCode(h.c.id);
+            return (
+              <li key={h.c.id} role="option" aria-selected={i === active}>
+                <button
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pick(i)}
+                  className={clsx("flex w-full items-center gap-3 px-4 py-2.5 text-left", i === active ? "bg-surface-2" : "hover:bg-surface-2")}
+                >
+                  <span className="text-xl" aria-hidden>{g ? flag(g.iso2) : "🌍"}</span>
+                  <span className="font-medium">{h.name}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }

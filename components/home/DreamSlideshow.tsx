@@ -87,7 +87,7 @@ export function DreamSlideshow({ slides, onList = [], signedIn = true }: { slide
         <div className="absolute inset-0 bg-gradient-to-t from-[#06213f]/90 via-[#06213f]/35 to-transparent" aria-hidden />
 
         {/* quote */}
-        <figure key={`q${i}`} className="absolute inset-x-0 top-0 p-6 sm:p-10 motion-safe:animate-[fadeUp_0.9s_ease-out]">
+        <figure key={`q${i}`} className="absolute inset-x-0 top-0 p-6 pt-16 sm:p-10 sm:pr-40 motion-safe:animate-[fadeUp_0.9s_ease-out]">
           <blockquote className="max-w-2xl font-display text-2xl font-semibold leading-snug text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] sm:text-4xl">
             “{s.quote.text}”
           </blockquote>

@@ -98,8 +98,11 @@ export function VerifyForm() {
         <button className="btn-cta w-full" disabled={!isCodeComplete(code) || state === "checking"}>
           {state === "checking" ? "Checking…" : "Verify & create account"}
         </button>
+        <p className="rounded-[14px] bg-sun-tint px-3 py-2 text-center text-xs text-ink">
+          📬 Can&apos;t find it? Check <b>Spam</b> or <b>Promotions</b>, or search your inbox for <b>&ldquo;Bucketlist&rdquo;</b>. It can take a minute.
+        </p>
         <p className="text-center text-sm text-muted">
-          Didn&apos;t get it? Check spam, or{" "}
+          Still nothing?{" "}
           {cooldown > 0 ? (
             <span>send a new code in {cooldown}s</span>
           ) : (

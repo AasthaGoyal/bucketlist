@@ -41,6 +41,18 @@ export function Explorer({ initialIds, defaultTier, defaultCurrency }: { initial
   const [budgetOverride, setBudgetOverride] = useState<number | null>(null);
   const [building, setBuilding] = useState(false);
   const [error, setError] = useState("");
+  const [showPopular, setShowPopular] = useState(false);
+  // phones: slim summary bar that expands; hidden when the full summary at the page end is on screen
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [endVisible, setEndVisible] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = endRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setEndVisible(e.isIntersecting), { threshold: 0.05 });
+    io.observe(el);
+    return () => io.disconnect();
+  });
   const requested = useRef(new Set<string>());
 
   // Account preference wins; otherwise remember the last pick in this browser.
@@ -193,8 +205,87 @@ export function Explorer({ initialIds, defaultTier, defaultCurrency }: { initial
     router.push(`/trips/${trip.id}?generate=1`);
   }
 
+  /** Days, budget, best months, start date, Build — shared by the bar, the phone sheet and the end-of-page card. */
+  function summaryBody(where: "bar" | "sheet" | "end") {
+    return (
+      <>
+              <div className="mt-2 grid gap-3 md:grid-cols-[auto_auto_1fr_auto] md:items-end">
+                <div>
+                  <div className="text-xs text-muted">Total</div>
+                  <div className="font-display text-2xl font-semibold text-brand">{t.days} days</div>
+                  {pairs.length > 0 && chosenJourneys.length === pairs.length && (
+                    <div className="text-[11px] text-muted">🚆 {fmtDuration(travelMin)} travel · ≈ {money(transportUsd)}</div>
+                  )}
+                </div>
+                <div>
+                  <div className="text-xs text-muted">Budget per person</div>
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="number"
+                      min={0}
+                      className="input w-28 px-2 py-1 font-semibold"
+                      value={Math.round(totalBudget)}
+                      onChange={(e) => setBudgetOverride(Number(e.target.value) || 0)}
+                      aria-label="Total budget"
+                    />
+                    <select className="input w-20 px-2 py-1" value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Currency">
+                      {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  {budgetOverride == null && t.unknownDays === 0 && <div className="text-[11px] text-muted">estimate incl. stays & travel · edit if you like</div>}
+                  {t.unknownDays > 0 && <div className="text-[11px] text-muted">{t.unknownDays} day(s) have no price data; adjust</div>}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs text-muted">
+                    {!allLoaded ? (
+                      "Loading best months…"
+                    ) : (
+                      <>
+                        ✨ Best weather for every stop: <b className="text-sea">{bestLabel(shared)}</b>
+                        {sharedValue.length > 0 && (
+                          <> · 💸 Good value everywhere: <b className="text-ink">{bestLabel(sharedValue)}</b></>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  <div className="mt-1 flex items-center gap-2">
+                    <label className="text-sm" htmlFor={`start-${where}`}>Start</label>
+                    <input id={`start-${where}`} type="date" className="input w-full max-w-44 px-2 py-1" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                    {startDate && allLoaded && !warns.some((w) => w.kind === "warn") && <span className="text-sm text-sea">👍 Good timing</span>}
+                  </div>
+                </div>
+                {where !== "sheet" && (
+                  <button className="btn-cta py-3" onClick={build} disabled={building}>
+                    {building ? "Creating…" : "✨ Build my itinerary"}
+                  </button>
+                )}
+              </div>
+              {warns.length > 0 && (
+                <ul className="mt-2 max-h-24 space-y-0.5 overflow-auto text-xs">
+                  {warns.map((w, i) => (
+                    <li
+                      key={i}
+                      className={w.kind === "warn" ? "text-pin-ink" : w.kind === "value" ? "text-sea" : "text-muted"}
+                    >
+                      {w.kind === "warn" ? "⚠️" : w.kind === "value" ? "💸" : "👥"} {w.text}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {error && <p className="mt-2 text-sm text-pin-ink">{error}</p>}
+              {startDate && (
+                <p className="mt-1 text-[11px] text-muted">
+                  {sched.map((s) => `${s.name}: ${s.start?.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`).join(" · ")}
+                  {" · months: "}
+                  {selectedMonths.map((m) => MONTHS[m]).join(", ")}
+                </p>
+              )}
+      </>
+    );
+  }
+
   return (
-    <div className="pb-48">
+    <div className="pb-24 md:pb-48">
       <SkyHero className="z-20 !overflow-visible pb-10 pt-8 sm:pt-10">
         <div className="max-w-2xl">
           <h1 className="font-display text-5xl font-semibold leading-tight text-brand">Where do you dream of going? 🧭</h1>
@@ -205,6 +296,11 @@ export function Explorer({ initialIds, defaultTier, defaultCurrency }: { initial
         <SearchBox tier={defaultTier} onAdd={add} addedIds={addedIds} />
       </SkyHero>
 
+      {dests.length > 0 && !showPopular ? (
+        <div className="mt-6">
+          <button onClick={() => setShowPopular(true)} className="btn-ghost">+ Add another place</button>
+        </div>
+      ) : (
       <section className="mt-8" aria-labelledby="popular">
         <h2 id="popular" className="mb-3 text-sm font-bold uppercase tracking-wider text-muted">Popular right now · tap to add</h2>
         <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
@@ -243,7 +339,11 @@ export function Explorer({ initialIds, defaultTier, defaultCurrency }: { initial
             );
           })}
         </div>
+        {dests.length > 0 && (
+          <button onClick={() => setShowPopular(false)} className="mt-1 text-sm font-semibold text-muted hover:text-brand">Hide suggestions</button>
+        )}
       </section>
+      )}
 
       {dests.length === 0 ? (
         <div className="card mt-6 p-8 text-center">
@@ -290,13 +390,20 @@ export function Explorer({ initialIds, defaultTier, defaultCurrency }: { initial
             <h2 className="font-display text-2xl font-semibold text-brand">🗺 Your route</h2>
             <p className="text-sm text-muted">Ordered so you don&apos;t double back. Reorder countries with ↑ ↓ on each card.</p>
           </div>
-          <ol className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-2 text-sm">
+          {/* phones: one stop under another · larger screens: 1 → 2 → 3 */}
+          <ol className="mt-3 flex flex-col text-sm md:flex-row md:flex-wrap md:items-center md:gap-x-1 md:gap-y-2">
             {legs.map((l, i) => (
-              <li key={l.key} className="flex items-center gap-1">
-                {i > 0 && <span className="px-1 text-muted">→</span>}
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1">
-                  <span className="grid h-5 w-5 place-items-center rounded-full bg-brand text-[11px] font-bold text-on-brand">{i + 1}</span>
-                  {l.flag} {l.name} <span className="text-muted">{l.days}d</span>
+              <li key={l.key} className="flex flex-col items-start md:flex-row md:items-center md:gap-1">
+                {i > 0 && (
+                  <>
+                    <span className="ml-[21px] h-3 border-l-2 border-dashed border-brand/40 md:hidden" aria-hidden />
+                    <span className="hidden px-1 text-muted md:inline" aria-hidden>→</span>
+                  </>
+                )}
+                <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1">
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-[11px] font-bold text-on-brand">{i + 1}</span>
+                  <span className="truncate">{l.flag} {l.name}</span>
+                  <span className="shrink-0 text-muted">· {l.days} day{l.days === 1 ? "" : "s"}</span>
                 </span>
               </li>
             ))}
@@ -331,90 +438,49 @@ export function Explorer({ initialIds, defaultTier, defaultCurrency }: { initial
         </section>
       )}
 
-      {/* ── sticky trip summary ── */}
+      {/* ── trip summary ── */}
+      {legs.length > 0 && (
+        // phones: the full summary sits at the end of the page too
+        <div ref={endRef} className="card mt-6 p-4 md:hidden">
+          <h2 className="font-display text-2xl font-semibold text-brand">🧳 Your trip</h2>
+          <p className="mt-1 truncate text-sm font-medium">{legs.map((l) => `${l.flag} ${l.name} ${l.days}d`).join(" → ")}</p>
+          {summaryBody("end")}
+        </div>
+      )}
       <AnimatePresence>
-        {legs.length > 0 && (
+        {legs.length > 0 && !(endVisible && !summaryOpen) && (
           <motion.div
             initial={{ y: 120 }}
             animate={{ y: 0 }}
             exit={{ y: 120 }}
             className="fixed inset-x-0 bottom-[60px] z-40 border-t border-line bg-white/95 shadow-[0_-8px_24px_rgba(11,58,126,0.1)] backdrop-blur md:bottom-0"
           >
-            <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
+            {/* phones: one slim line; tap ▲ for everything */}
+            <div className="mx-auto max-w-6xl px-4 py-2 md:hidden">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setSummaryOpen((o) => !o)}
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm"
+                  aria-expanded={summaryOpen}
+                  aria-label={summaryOpen ? "Hide trip details" : "Show trip details"}
+                >
+                  <span className="truncate font-semibold text-brand">🗓️ {t.days} days · {fmtMoney(Math.round(totalBudget), currency)}</span>
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 text-xs text-brand">{summaryOpen ? "▼" : "▲"}</span>
+                </button>
+                <button className="btn-cta shrink-0 px-4 py-2" onClick={build} disabled={building}>
+                  {building ? "Creating…" : "✨ Build"}
+                </button>
+              </div>
+              {summaryOpen && <div className="max-h-[55vh] overflow-y-auto pb-1">{summaryBody("sheet")}</div>}
+            </div>
+            {/* larger screens: full bar as before */}
+            <div className="mx-auto hidden max-w-6xl px-4 py-3 sm:px-6 md:block">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
                 <span className="truncate font-medium">
                   {legs.map((l) => `${l.flag} ${l.name} ${l.days}d`).join("  →  ")}
                 </span>
               </div>
-              <div className="mt-2 grid gap-3 md:grid-cols-[auto_auto_1fr_auto] md:items-end">
-                <div>
-                  <div className="text-xs text-muted">Total</div>
-                  <div className="font-display text-2xl font-semibold text-brand">{t.days} days</div>
-                  {pairs.length > 0 && chosenJourneys.length === pairs.length && (
-                    <div className="text-[11px] text-muted">🚆 {fmtDuration(travelMin)} travel · ≈ {money(transportUsd)}</div>
-                  )}
-                </div>
-                <div>
-                  <div className="text-xs text-muted">Budget per person</div>
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      min={0}
-                      className="input w-28 px-2 py-1 font-semibold"
-                      value={Math.round(totalBudget)}
-                      onChange={(e) => setBudgetOverride(Number(e.target.value) || 0)}
-                      aria-label="Total budget"
-                    />
-                    <select className="input w-20 px-2 py-1" value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Currency">
-                      {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
-                    </select>
-                  </div>
-                  {budgetOverride == null && t.unknownDays === 0 && <div className="text-[11px] text-muted">estimate incl. stays & travel · edit if you like</div>}
-                  {t.unknownDays > 0 && <div className="text-[11px] text-muted">{t.unknownDays} day(s) have no price data; adjust</div>}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs text-muted">
-                    {!allLoaded ? (
-                      "Loading best months…"
-                    ) : (
-                      <>
-                        ✨ Best weather for every stop: <b className="text-sea">{bestLabel(shared)}</b>
-                        {sharedValue.length > 0 && (
-                          <> · 💸 Good value everywhere: <b className="text-ink">{bestLabel(sharedValue)}</b></>
-                        )}
-                      </>
-                    )}
-                  </div>
-                  <div className="mt-1 flex items-center gap-2">
-                    <label className="text-sm" htmlFor="start">Start</label>
-                    <input id="start" type="date" className="input w-44 px-2 py-1" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-                    {startDate && allLoaded && !warns.some((w) => w.kind === "warn") && <span className="text-sm text-sea">👍 Good timing</span>}
-                  </div>
-                </div>
-                <button className="btn-cta py-3" onClick={build} disabled={building}>
-                  {building ? "Creating…" : "✨ Build my itinerary"}
-                </button>
-              </div>
-              {warns.length > 0 && (
-                <ul className="mt-2 max-h-24 space-y-0.5 overflow-auto text-xs">
-                  {warns.map((w, i) => (
-                    <li
-                      key={i}
-                      className={w.kind === "warn" ? "text-pin-ink" : w.kind === "value" ? "text-sea" : "text-muted"}
-                    >
-                      {w.kind === "warn" ? "⚠️" : w.kind === "value" ? "💸" : "👥"} {w.text}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {error && <p className="mt-2 text-sm text-pin-ink">{error}</p>}
-              {startDate && (
-                <p className="mt-1 text-[11px] text-muted">
-                  {sched.map((s) => `${s.name}: ${s.start?.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`).join(" · ")}
-                  {" · months: "}
-                  {selectedMonths.map((m) => MONTHS[m]).join(", ")}
-                </p>
-              )}
+              {summaryBody("bar")}
             </div>
           </motion.div>
         )}

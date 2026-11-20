@@ -102,9 +102,9 @@ export function DestinationCard({
         </div>
       </header>
 
-      <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-[1fr_1.25fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         {/* ── how long + budget ── */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <div>
             <h3 className="text-sm font-semibold text-brand">🗓 How long?</h3>
             <p className="mt-0.5 text-sm text-muted">
@@ -145,9 +145,9 @@ export function DestinationCard({
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold text-brand">💰 Typical daily budget <span className="font-normal text-muted">(per person · stay + food + activities · approx.)</span></h3>
+            <h3 className="text-sm font-semibold text-brand">💰 Typical daily budget <span className="block font-normal text-muted sm:inline">(per person · stay + food + activities · approx.)</span></h3>
             {tiers ? (
-              <div className="mt-2 grid grid-cols-3 gap-2">
+              <div className="mt-2 grid grid-cols-3 gap-1.5 sm:gap-2">
                 {BUDGET_STYLES.map((t) => {
                   const perDay = dest.source.type === "geo" ? (t === dest.tier ? legs[0]?.dailyUsd : null) : dailyFor(t);
                   const on = dest.tier === t;
@@ -155,11 +155,11 @@ export function DestinationCard({
                     <button
                       key={t}
                       onClick={() => onChange({ ...dest, tier: t })}
-                      className={clsx("rounded-xl border p-2.5 text-left transition", on ? "border-brand bg-brand/5 ring-2 ring-brand/25" : "border-line hover:bg-surface-2")}
+                      className={clsx("min-w-0 rounded-xl border p-2 text-left transition sm:p-2.5", on ? "border-brand bg-brand/5 ring-2 ring-brand/25" : "border-line hover:bg-surface-2")}
                     >
                       <div className="text-lg">{TIER_META[t].emoji}</div>
                       <div className="text-xs text-muted">{TIER_META[t].label}</div>
-                      <div className="font-semibold">{perDay != null ? `${money(perDay)}${t === "luxury" ? "+" : ""}` : "…"}<span className="text-xs font-normal text-muted">/day</span></div>
+                      <div className="break-words text-sm font-semibold sm:text-base">{perDay != null ? `${money(perDay)}${t === "luxury" ? "+" : ""}` : "…"}<span className="text-xs font-normal text-muted">/day</span></div>
                     </button>
                   );
                 })}
@@ -176,7 +176,7 @@ export function DestinationCard({
         </div>
 
         {/* ── weather ── */}
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="text-sm font-semibold text-brand">🌦 Weather through the year</h3>
             {weatherOptions.length > 1 && (
@@ -215,7 +215,7 @@ export function DestinationCard({
 
 function Stepper({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
-    <div className="flex items-center overflow-hidden rounded-full border border-line bg-surface text-sm">
+    <div className="flex shrink-0 items-center overflow-hidden rounded-full border border-line bg-surface text-sm">
       <button className="px-2.5 py-1 hover:bg-surface-2 disabled:opacity-30" disabled={value <= 1} onClick={() => onChange(value - 1)} aria-label="Fewer days">−</button>
       <span className="w-6 text-center font-semibold">{value}</span>
       <button className="px-2.5 py-1 hover:bg-surface-2 disabled:opacity-30" disabled={value >= 14} onClick={() => onChange(value + 1)} aria-label="More days">+</button>
@@ -236,7 +236,7 @@ function PlaceRow({ place: p, number, onDays, onRemove }: {
 }) {
   const on = p.days > 0;
   return (
-    <li className={clsx("flex items-center gap-3 rounded-xl border px-3 py-2 transition", on ? "border-brand/40 bg-brand/5" : "border-line")}>
+    <li className={clsx("flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border px-3 py-2 transition", on ? "border-brand/40 bg-brand/5" : "border-line")}>
       <input
         type="checkbox"
         checked={on}
@@ -249,7 +249,7 @@ function PlaceRow({ place: p, number, onDays, onRemove }: {
           {number}
         </span>
       ) : null}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-[55%]">
         <div className="font-medium leading-tight">
           {p.name} <span className="text-xs font-normal text-muted">· ~{p.suggestedDays}d</span>
         </div>
