@@ -149,3 +149,26 @@ describe("taste from ratings", () => {
     expect(t.loved).toEqual(["food"]);
   });
 });
+
+import { hsl, rankPhotos, unsplashCredit, unsplashUrl } from "@/lib/unsplash";
+
+describe("unsplash ranking", () => {
+  const r = (id: string, color: string, likes: number, width = 4000, height = 2600) =>
+    ({ id, width, height, color, likes, alt_description: null, urls: { raw: `https://images.unsplash.com/${id}?ixid=x` }, links: { download_location: "" }, user: { name: "A", links: { html: "https://unsplash.com/@a" } } });
+  it("prefers colourful, bright, landscape, liked photos", () => {
+    const ranked = rankPhotos([r("grey", "#8c8c8c", 900), r("blue", "#2b7bd9", 300), r("dark", "#0d1a26", 2000), r("portrait", "#2b7bd9", 5000, 2000, 3000)]);
+    expect(ranked[0].id).toBe("blue");
+    expect(ranked.some((x) => x.id === "portrait")).toBe(false);
+  });
+  it("reads colour saturation", () => {
+    expect(hsl("#808080").s).toBe(0);
+    expect(hsl("#2b7bd9").s).toBeGreaterThan(0.5);
+  });
+  it("builds resized URLs and credits with referral links", () => {
+    expect(unsplashUrl("https://images.unsplash.com/p?ixid=x", 960)).toBe("https://images.unsplash.com/p?ixid=x&w=960&q=80&auto=format&fit=crop");
+    expect(unsplashCredit({ author: "Jane Doe", authorUrl: "https://unsplash.com/@jane" })).toEqual({
+      credit: "Photo: Jane Doe / Unsplash",
+      page: "https://unsplash.com/@jane?utm_source=bucketlist&utm_medium=referral",
+    });
+  });
+});

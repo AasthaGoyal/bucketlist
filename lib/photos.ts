@@ -4,6 +4,7 @@
  * Wikimedia's thumbnail service to a standard width. Each photo links back to its Commons page (credit).
  */
 import { cached } from "./places-cache";
+import { searchUnsplash, trackDownload, unsplashCredit, unsplashUrl } from "./unsplash";
 
 export type Photo = { url: string; small: string; credit: string; page: string };
 
@@ -51,7 +52,17 @@ export async function photoFor(...titles: (string | null | undefined)[]): Promis
   const list = [...new Set(titles.filter((t): t is string => !!t?.trim()))];
   if (!list.length) return null;
   try {
-    return await cached(`photo:${list.join("|").toLowerCase()}`, async () => {
+    return await cached(`photo2:${list.join("|").toLowerCase()}`, async () => {
+      // 1. Unsplash: bright, professional travel photos (when a key is set)
+      for (const t of list.slice(0, 1)) {
+        const best = (await searchUnsplash(t.replace(/^Tourism in /, ""), 10).catch(() => []))[0];
+        if (best) {
+          await trackDownload(best);
+          const credit = unsplashCredit({ author: best.user.name, authorUrl: best.user.links.html });
+          return { url: unsplashUrl(best.urls.raw, 1280), small: unsplashUrl(best.urls.raw, 640), ...credit };
+        }
+      }
+      // 2. Wikipedia lead image
       for (const t of list) {
         const p = photoFromSummary((await summary(t).catch(() => null)) ?? {});
         if (p) return p;

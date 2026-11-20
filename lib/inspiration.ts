@@ -7,7 +7,9 @@
 import { COUNTRIES, type Country } from "./guide/destinations";
 import { PROFILE_TO_TIER, flag, tierIndex } from "./guide/search";
 import { MONTHS, bestLabel } from "./climate";
-import { commonsPhoto } from "./commons";
+import { commonsPhoto, type CommonsPhoto } from "./commons";
+import { unsplashCredit, unsplashUrl, type UnsplashPick } from "./unsplash";
+import UNSPLASH from "./guide/unsplash-picks.json";
 
 export type Vibe = "relax" | "adventure" | "culture" | "foodie" | "nightlife" | "nature";
 
@@ -205,8 +207,10 @@ export function monthName(m: number) {
   return ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m] ?? MONTHS[m];
 }
 
-/** Photo for a guide country at (up to) `width`. */
-export function inspoPhoto(id: string, width: 500 | 960 | 1280 = 1280) {
+/** Photo for a guide country at (up to) `width`: the hand-checked Unsplash pick, else the Wikimedia one. */
+export function inspoPhoto(id: string, width: 500 | 960 | 1280 = 1280): CommonsPhoto | null {
+  const u = (UNSPLASH as Record<string, UnsplashPick | undefined>)[id];
+  if (u) return { url: unsplashUrl(u.raw, width), ...unsplashCredit(u) };
   const i = INSPO[id];
   if (!i?.img) return null;
   return commonsPhoto(i.img, Math.min(width, i.imgMax ?? 1920) as 500 | 960 | 1280);
