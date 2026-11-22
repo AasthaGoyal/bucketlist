@@ -64,6 +64,7 @@ export function friendlyAuthError(message: string): string {
     return "The app has hit its email limit for this hour (Supabase's built-in sender allows only a few). Try again later, or ask the app owner to connect Brevo.";
   if (/rate limit|too many|security purposes/i.test(message)) return "Too many attempts. Please wait a minute and try again.";
   if (/already registered|already exists/i.test(message)) return "That email already has an account. Log in instead.";
+  if (/different from the old password|same.*password/i.test(message)) return "That's your current password. Choose a different one.";
   if (/password should be|weak password/i.test(message)) return "Choose a stronger password (8+ characters, letters and numbers).";
   return message;
 }
