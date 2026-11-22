@@ -6,6 +6,8 @@ import { errorResponse, jsonError, loadProfile, loadTaste, requireUser } from "@
 import { FOOD_ACTIVITY_SHARE, stopStartDays } from "@/lib/itinerary";
 import type { BookingRow, ItineraryItemRow, TripRow, TripStopRow } from "@/lib/schemas";
 import { journeyCard } from "@/lib/journey-card";
+import { toursNear } from "@/lib/viator";
+import { fitTours, pickTours, tourRow } from "@/lib/tour-picks";
 
 export const maxDuration = 300; // research + planning can take a while when the AI is slow
 
@@ -53,7 +55,11 @@ export async function POST(req: Request) {
       loadProfile(supabase, user.id),
       loadTaste(supabase),
       supabase.from("bookings").select("*").eq("trip_id", tripId).returns<BookingRow[]>(),
-      supabase.from("itinerary_items").select("id, place_id, day_index, locked, stop_id, category").eq("trip_id", tripId).returns<Pick<ItineraryItemRow, "id" | "place_id" | "day_index" | "locked" | "stop_id" | "category">[]>(),
+      supabase
+        .from("itinerary_items")
+        .select("id, place_id, day_index, locked, stop_id, category, booking_url, sort_order, time_slot, review_count, duration_min, lat, lng")
+        .eq("trip_id", tripId)
+        .returns<Pick<ItineraryItemRow, "id" | "place_id" | "day_index" | "locked" | "stop_id" | "category" | "booking_url" | "sort_order" | "time_slot" | "review_count" | "duration_min" | "lat" | "lng">[]>(),
     ]);
     const bookingsNote = (bookings ?? [])
       .map((b) =>
@@ -95,7 +101,12 @@ export async function POST(req: Request) {
       : { destination: trip.destination, days: trip.days, budget: Number(trip.budget), currency: trip.currency, start_date: trip.start_date, exclude_place_ids: exclude };
 
     const tAi = Date.now();
-    const { itinerary, places, fallback, provider } = await ai.generateItinerary(profile, request, bookingsNote || undefined);
+    // Bookable tours are looked up while the AI plans (whole-stop builds only); any Viator trouble just means no tours.
+    const toursP = stop && !single ? toursNear(stop.place_name, stop.lat, stop.lng, trip.currency) : Promise.resolve([]);
+    const [{ itinerary, places, fallback, provider }, tours] = await Promise.all([
+      ai.generateItinerary(profile, request, bookingsNote || undefined),
+      toursP,
+    ]);
     const aiMs = Date.now() - tAi;
 
     // Replace unlocked items in scope (one day / one stop / whole trip); locked ones always stay.
@@ -106,7 +117,7 @@ export async function POST(req: Request) {
 
     // In a single-day rebuild, new cards go after any locked ones on that day.
     const lockedCount = single ? (existing ?? []).filter((i) => i.day_index === onlyDay && i.locked).length : 0;
-    const rows = itinerary.days.flatMap((day) =>
+    let rows = itinerary.days.flatMap((day) =>
       day.activities.map((a, i) => {
         const p = a.place_id ? places.get(a.place_id) : undefined;
         return {
@@ -130,8 +141,39 @@ export async function POST(req: Request) {
         };
       }),
     );
-    if (rows.length) {
-      const { error } = await supabase.from("itinerary_items").insert(rows);
+    // ✨ Tours picked for this traveller go straight into the days, making room where needed.
+    let tourRows: ReturnType<typeof tourRow>[] = [];
+    if (stop && !single && tours.length) {
+      const { data: allStops } = await supabase.from("trip_stops").select("place_name").eq("trip_id", tripId);
+      const fits = fitTours(tours, { ...profile, budget_style: trip.budget_style ?? profile.budget_style }, {
+        perDayBudget,
+        currency: trip.currency,
+        already: (existing ?? []).map((i) => i.booking_url ?? "").filter(Boolean),
+        otherStopNames: (allStops ?? []).map((x) => x.place_name as string),
+        stopName: stop.place_name,
+      });
+      const lockedHere = keep.filter((i) => i.stop_id === stop!.id && i.locked);
+      const planRows = [
+        ...rows.map((r) => ({ ...r, movable: true })),
+        ...lockedHere.map((i) => ({ ...i, movable: false })),
+      ];
+      const picks = pickTours({
+        fits,
+        rows: planRows,
+        days: Array.from({ length: stop.days }, (_, k) => offset + k),
+        themes: itinerary.days.map((d) => ({ day_index: d.day_index + firstDay, theme: d.theme, neighborhood: d.neighborhood })),
+        arrivalDay: arrival ? offset : null,
+        pace: profile.pace,
+      });
+      const drop = new Set(picks.flatMap((p) => p.replaces).filter((i) => i < rows.length));
+      rows = rows.filter((_, i) => !drop.has(i));
+      tourRows = picks.map((p) =>
+        tourRow(p.fit.exp, { trip_id: tripId, stop_id: stop!.id, day_index: p.day, sort_order: p.sort_order, time_slot: p.slot, tripCurrency: trip.currency, why: p.reason }),
+      );
+    }
+
+    if (rows.length || tourRows.length) {
+      const { error } = await supabase.from("itinerary_items").insert([...rows, ...tourRows]);
       if (error) throw new Error(error.message);
     }
 

@@ -14,6 +14,7 @@ import { AtAGlance } from "./AtAGlance";
 import { BookingModal } from "./BookingModal";
 import { SaveTripDialog } from "./SaveTripDialog";
 import type { Experience } from "@/lib/viator";
+import { tourRow } from "@/lib/tour-picks";
 import { TripCover } from "./TripCover";
 import { ShareButton } from "./ShareButton";
 import type { CardActions } from "./ItineraryCard";
@@ -188,26 +189,9 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
     const sort_order = prev == null ? (next ?? 20) - 10 : next == null ? prev + 10 : Math.floor((prev + next) / 2);
     const owner = stopForDay(stops, day)?.stop ?? stop;
     const long = (exp.durationMin ?? 0) >= 300;
-    const price = exp.fromPrice != null ? `from ${fmtMoney(exp.fromPrice, exp.currency)}` : null;
     const { data, error } = await supabase
       .from("itinerary_items")
-      .insert({
-        trip_id: trip.id,
-        stop_id: owner.id,
-        day_index: day,
-        sort_order,
-        time_slot: long ? "morning" : "afternoon",
-        title: exp.title,
-        emoji: "🎟️",
-        category: "tour",
-        rating: exp.rating,
-        review_count: exp.reviews,
-        est_cost: exp.fromPrice != null && exp.currency === trip.currency ? exp.fromPrice : null,
-        duration_min: exp.durationMin,
-        booking_url: exp.url,
-        provider: "viator",
-        why_for_you: ["🎟️ Bookable tour", price, exp.freeCancellation ? "free cancellation" : null].filter(Boolean).join(" · "),
-      })
+      .insert(tourRow(exp, { trip_id: trip.id, stop_id: owner.id, day_index: day, sort_order, time_slot: long ? "morning" : "afternoon", tripCurrency: trip.currency }))
       .select()
       .single();
     if (error) return flash(/booking_url|provider/.test(error.message) ? "😕 Tours need a quick database update (migration 007)." : `😕 ${error.message}`);

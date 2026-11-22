@@ -316,12 +316,18 @@ function DayColumn({ dayIndex, stop, stops, trip, items, bookings, busyIds, acti
             return (
               <Fragment key={it.id}>
                 {hint && (
-                  <p
-                    className={clsx("-my-1.5 text-center text-[11px]", hint.mode === "long" ? "font-medium text-pin-ink" : "text-muted")}
-                    title={`~${hint.km.toFixed(1)} km`}
-                  >
-                    {hint.emoji} {hint.label}
-                  </p>
+                  <div className="relative z-10 flex items-center gap-2" title={`~${hint.km.toFixed(1)} km`}>
+                    <span className="h-px flex-1 border-t border-dashed border-line" aria-hidden />
+                    <span
+                      className={clsx(
+                        "inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[11px] shadow-sm ring-1",
+                        hint.mode === "long" ? "font-semibold text-pin-ink ring-pin/30" : "font-medium text-muted ring-line",
+                      )}
+                    >
+                      {hint.emoji} {hint.label}
+                    </span>
+                    <span className="h-px flex-1 border-t border-dashed border-line" aria-hidden />
+                  </div>
                 )}
                 <SortableCard
                   item={it}

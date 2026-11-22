@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Logo } from "@/components/Logo";
+import { LogoArt, Wordmark } from "@/components/Logo";
 
-/** Shared frame for the log-in / sign-up / verify / forgot screens. */
+/** Shared frame for the log-in / sign-up / verify / forgot screens: big logo, the name under it, then the page title. */
 export function AuthShell({ emoji, title, subtitle, children, footer }: {
   emoji: string;
   title: string;
@@ -10,13 +10,15 @@ export function AuthShell({ emoji, title, subtitle, children, footer }: {
   footer?: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto mt-10 w-full max-w-md sm:mt-16">
-      <Link href="/" className="mb-6 flex justify-center">
-        <Logo size="md" />
+    <div className="mx-auto mt-4 w-full max-w-md sm:mt-8">
+      <Link href="/" className="mx-auto flex w-fit flex-col items-center" aria-label="Bucketlist home">
+        <LogoArt priority className="!w-[130px] sm:!w-[150px]" />
+        <Wordmark className="-mt-1 text-3xl sm:text-4xl" stroke={4} />
       </Link>
-      <div className="mb-6 text-center">
-        <div className="text-4xl">{emoji}</div>
-        <h1 className="mt-3 font-display text-3xl font-bold">{title}</h1>
+      <div className="mb-6 mt-5 text-center">
+        <h1 className="font-display text-3xl font-bold">
+          <span aria-hidden>{emoji}</span> {title}
+        </h1>
         {subtitle && <p className="mt-2 text-muted">{subtitle}</p>}
       </div>
       <div className="card p-6">{children}</div>

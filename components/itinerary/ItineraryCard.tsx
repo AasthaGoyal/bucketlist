@@ -110,7 +110,7 @@ export function CardBody({ item, currency, color, busy, actions, dragProps, over
             {item.est_cost != null && <span>💰 {Number(item.est_cost) === 0 ? "Free" : fmtMoney(Number(item.est_cost), currency)}</span>}
             {!!item.duration_min && <span>⏱ {fmtDuration(item.duration_min)}</span>}
           </div>
-          {item.why_for_you && <p className="mt-2 text-[13px] leading-snug text-ink/80">{item.why_for_you}</p>}
+          {item.why_for_you && <WhyLine text={item.why_for_you} />}
           {item.booking_url && (
             <a
               {...noDrag}
@@ -282,5 +282,15 @@ function JourneyCard({ item, currency, actions, dragProps, overlay, arrival }: {
         </div>
       )}
     </div>
+  );
+}
+
+/** "✨ Picked for you: you love food · from NZ$118" → the picked-for-you part in bold. */
+function WhyLine({ text }: { text: string }) {
+  const m = text.match(/^(✨ Picked for you:[^·]*)(.*)$/);
+  return (
+    <p className="mt-2 text-[13px] leading-snug text-ink/80">
+      {m ? (<><b className="font-semibold text-brand">{m[1].trim()}</b>{m[2] ? ` ${m[2].trim()}` : ""}</>) : text}
+    </p>
   );
 }

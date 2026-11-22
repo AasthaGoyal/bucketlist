@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ai } from "@/lib/ai";
 import { errorResponse, jsonError, loadProfile, requireUser } from "@/lib/api";
-import type { ItineraryItemRow, TripRow } from "@/lib/schemas";
+import type { ItineraryItemRow, TripRow, TripStopRow } from "@/lib/schemas";
+import { toursNear } from "@/lib/viator";
+import { fitTours, reasonFor, tourRow } from "@/lib/tour-picks";
 
 export const maxDuration = 60;
 
@@ -22,6 +24,29 @@ export async function POST(req: Request) {
 
   try {
     const profile = await loadProfile(supabase, user.id);
+
+    // 🎟️ A tour swaps for the next-best tour for this stop.
+    if (item.provider === "viator") {
+      const { data: stop } = item.stop_id
+        ? await supabase.from("trip_stops").select("*").eq("id", item.stop_id).single<TripStopRow>()
+        : { data: null };
+      const { data: inTrip } = await supabase.from("itinerary_items").select("booking_url").eq("trip_id", trip.id);
+      const tours = await toursNear(stop?.place_name ?? trip.destination, stop?.lat ?? null, stop?.lng ?? null, trip.currency);
+      const opts = { currency: trip.currency, already: (inTrip ?? []).map((r) => r.booking_url ?? "").filter(Boolean), stopName: stop?.place_name };
+      const prefs = { ...profile, budget_style: trip.budget_style ?? profile.budget_style };
+      const best = fitTours(tours, prefs, opts)[0];
+      // nothing matching their vibe? fall back to the best-rated other tour
+      const other = best ?? fitTours(tours, { ...prefs, traveler_types: [], interests: ["tour"] }, opts)[0];
+      if (!other) return jsonError("No other tour fits here", 404);
+      const row = tourRow(other.exp, {
+        trip_id: trip.id, stop_id: item.stop_id ?? null, day_index: item.day_index, sort_order: item.sort_order,
+        time_slot: item.time_slot, tripCurrency: trip.currency, why: best ? reasonFor(best) : undefined,
+      });
+      const { data: updated, error } = await supabase.from("itinerary_items").update(row).eq("id", item.id).select().single();
+      if (error) throw new Error(error.message);
+      return NextResponse.json({ item: updated });
+    }
+
     const { data: existing } = await supabase.from("itinerary_items").select("place_id").eq("trip_id", trip.id);
     const exclude = (existing ?? []).map((r) => r.place_id).filter(Boolean) as string[];
 

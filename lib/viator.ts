@@ -6,6 +6,7 @@
  */
 import { cached } from "./places-cache";
 import { km } from "./route";
+import { VIBE_WORDS } from "./tour-picks";
 
 export const VIATOR_CURRENCIES = ["AUD", "BRL", "CAD", "CHF", "DKK", "EUR", "GBP", "HKD", "INR", "JPY", "NOK", "NZD", "SEK", "SGD", "TWD", "USD", "ZAR"];
 export const DISCLOSURE = "Bucketlist may earn a small commission if you book, at no extra cost to you.";
@@ -30,6 +31,7 @@ export type Experience = {
   currency: string;
   url: string;
   freeCancellation: boolean;
+  private?: boolean;
 };
 
 export function viatorEnabled() {
@@ -54,7 +56,14 @@ async function viatorFetch<T>(path: string, init: RequestInit = {}): Promise<T> 
 }
 
 /** All Viator destinations (refreshed weekly via the shared cache). */
+let destinationsInFlight: Promise<ViatorDestination[]> | null = null;
 export async function destinations(): Promise<ViatorDestination[]> {
+  // several stops build at once: share one download instead of fetching the 1 MB list per stop
+  destinationsInFlight ??= loadDestinations().finally(() => setTimeout(() => (destinationsInFlight = null), 60_000));
+  return destinationsInFlight;
+}
+
+async function loadDestinations(): Promise<ViatorDestination[]> {
   return cached("viator:destinations", async () => {
     const json = await viatorFetch<{ destinations?: ViatorDestination[] }>("/destinations");
     // keep it small: only what we need to match places
@@ -119,17 +128,9 @@ export function toExperience(p: Product, currency: string): Experience {
     currency: p.pricing?.currency ?? currency,
     url: p.productUrl,
     freeCancellation: (p.flags ?? []).includes("FREE_CANCELLATION"),
+    private: (p.flags ?? []).includes("PRIVATE_TOUR"),
   };
 }
-
-const VIBE_WORDS: Record<string, string[]> = {
-  foodie: ["food", "tasting", "cooking", "culinary", "wine", "cheese", "chocolate", "market", "dinner", "street food"],
-  adventure: ["hike", "hiking", "kayak", "paraglid", "rafting", "canyon", "bike", "climb", "ski", "zipline", "atv", "dive", "snorkel"],
-  culture: ["museum", "history", "historic", "walking tour", "old town", "palace", "castle", "temple", "cathedral", "art"],
-  nature: ["lake", "glacier", "national park", "mountain", "waterfall", "wildlife", "safari", "scenic", "cruise", "gardens"],
-  relax: ["spa", "thermal", "cruise", "sunset", "boat", "beach", "wellness"],
-  nightlife: ["night", "pub", "bar", "cocktail", "nightlife", "evening"],
-};
 
 /** Pure: drop weakly-reviewed ones, then favour what fits the traveller, then rating × popularity. */
 export function rankForVibe(list: Experience[], profile: { traveler_types?: string[]; interests?: string[] }) {
@@ -163,4 +164,21 @@ export async function searchExperiences(destinationId: string | number, wantCurr
     });
     return (json.products ?? []).map((p) => toExperience(p, currency));
   }, 86_400_000);
+}
+
+/**
+ * Tours for one trip stop, or [] when Viator isn't set up, has no city there, is down or too slow.
+ * Never throws, so it can run alongside trip building without ever breaking it.
+ */
+export async function toursNear(name: string, lat: number | null, lng: number | null, currency: string, timeoutMs = 15_000): Promise<Experience[]> {
+  if (!viatorEnabled()) return [];
+  const work = (async () => {
+    const dest = matchDestination(name, lat, lng, await destinations());
+    return dest ? searchExperiences(dest.destinationId, currency) : [];
+  })().catch((err) => {
+    console.warn("[viator]", (err as Error).message);
+    return [] as Experience[];
+  });
+  const late = new Promise<Experience[]>((r) => setTimeout(() => r([]), timeoutMs));
+  return Promise.race([work, late]);
 }

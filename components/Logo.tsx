@@ -12,11 +12,18 @@ export function Logo({ size = "md", className }: { size?: "sm" | "md" | "lg"; cl
   return (
     <span className={clsx("inline-flex items-center gap-2", className)} aria-label="Bucketlist">
       <Image src="/brand/bucketlist-logo-cutout-160.png" alt="" width={px} height={px} className="drop-shadow-[0_2px_3px_rgba(11,58,126,0.25)]" priority />
-      <span className={clsx(text, "font-black leading-none tracking-tight text-brand")} aria-hidden>
-        Bucket
-        <span className="text-sun" style={{ WebkitTextStroke: `${stroke}px var(--on-sun)`, paintOrder: "stroke fill" }}>
-          list
-        </span>
+      <Wordmark className={text} stroke={stroke} />
+    </span>
+  );
+}
+
+/** The name on its own: "Bucket" navy + "list" sunshine with a navy outline. */
+export function Wordmark({ className, stroke = 3.5 }: { className?: string; stroke?: number }) {
+  return (
+    <span className={clsx("font-black leading-none tracking-tight text-brand", className)} aria-hidden>
+      Bucket
+      <span className="text-sun" style={{ WebkitTextStroke: `${stroke}px var(--on-sun)`, paintOrder: "stroke fill" }}>
+        list
       </span>
     </span>
   );
