@@ -28,7 +28,16 @@ type GeoResult = GeoPlace & { id: string; region: string };
 // Countries only: their cards let people pick the cities inside.
 const POPULAR = ["switzerland", "france", "italy", "spain", "portugal", "greece", "uk", "austria", "japan", "thailand", "indonesia", "new-zealand"];
 
-export function Explorer({ initialIds, defaultTier, defaultCurrency }: { initialIds: string[]; defaultTier: BudgetTier; defaultCurrency?: string | null }) {
+/** A guest's plan, kept in this browser while they sign up (see build() and ?resume=1). */
+const GUEST_PLAN_KEY = "bl:guest-plan";
+type GuestPlan = { dests: Destination[]; currency: string; startDate: string; budgetOverride: number | null; choices: Record<string, string>; savedAt: number };
+
+export function Explorer({ initialIds, defaultTier, defaultCurrency, signedIn = true }: {
+  initialIds: string[];
+  defaultTier: BudgetTier;
+  defaultCurrency?: string | null;
+  signedIn?: boolean;
+}) {
   const router = useRouter();
   const [dests, setDests] = useState<Destination[]>(() =>
     initialIds.filter((id) => getGuide(id)).map((id) => newDestination({ type: "guide", id }, defaultTier)),
@@ -54,6 +63,23 @@ export function Explorer({ initialIds, defaultTier, defaultCurrency }: { initial
     return () => io.disconnect();
   });
   const requested = useRef(new Set<string>());
+  const [restored, setRestored] = useState(false);
+
+  // Back from sign-up (?resume=1): bring back the plan the person made as a guest.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("resume") !== "1") return;
+    try {
+      const plan = JSON.parse(localStorage.getItem(GUEST_PLAN_KEY) ?? "null") as GuestPlan | null;
+      if (!plan?.dests?.length || Date.now() - plan.savedAt > 7 * 864e5) return;
+      setDests(plan.dests);
+      if (isCurrency(plan.currency)) setCurrency(plan.currency);
+      setStartDate(plan.startDate ?? "");
+      setBudgetOverride(plan.budgetOverride ?? null);
+      setChoices(plan.choices ?? {});
+      setRestored(true);
+      if (signedIn) localStorage.removeItem(GUEST_PLAN_KEY);
+    } catch {}
+  }, [signedIn]);
 
   // Account preference wins; otherwise remember the last pick in this browser.
   useEffect(() => {
@@ -147,6 +173,15 @@ export function Explorer({ initialIds, defaultTier, defaultCurrency }: { initial
   async function build() {
     setError("");
     if (!legs.length) return setError("Add at least one place.");
+    if (!signedIn) {
+      // Guests: keep the plan in this browser, sign up, then come back to it with one tap.
+      try {
+        const plan: GuestPlan = { dests, currency, startDate, budgetOverride, choices, savedAt: Date.now() };
+        localStorage.setItem(GUEST_PLAN_KEY, JSON.stringify(plan));
+      } catch {}
+      router.push(`/signup?next=${encodeURIComponent("/explore?resume=1")}`);
+      return;
+    }
     setBuilding(true);
     const supabase = createClient();
     const { data: auth } = await supabase.auth.getUser();
@@ -273,6 +308,9 @@ export function Explorer({ initialIds, defaultTier, defaultCurrency }: { initial
                 </ul>
               )}
               {error && <p className="mt-2 text-sm text-pin-ink">{error}</p>}
+              {!signedIn && where !== "sheet" && (
+                <p className="mt-1 text-[11px] text-muted">Building and saving your trip needs a free account (30 seconds). Your plan comes with you.</p>
+              )}
               {startDate && (
                 <p className="mt-1 text-[11px] text-muted">
                   {sched.map((s) => `${s.name}: ${s.start?.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}`).join(" · ")}
@@ -294,6 +332,11 @@ export function Explorer({ initialIds, defaultTier, defaultCurrency }: { initial
           </p>
         </div>
         <SearchBox tier={defaultTier} onAdd={add} addedIds={addedIds} />
+        {restored && (
+          <p className="mt-3 inline-block rounded-full bg-white/90 px-4 py-1.5 text-sm font-semibold text-brand shadow-sm">
+            {signedIn ? "✅ Welcome! Your plan is back. Tap ✨ Build my itinerary to create it." : "✅ Your plan is back."}
+          </p>
+        )}
       </SkyHero>
 
       {dests.length > 0 && !showPopular ? (

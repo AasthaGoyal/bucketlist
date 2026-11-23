@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { fetchDailyWeather, monthlyNormals, summarize, type MonthNormal } from "@/lib/climate";
+import { unstable_cache } from "next/cache";
 import { jsonError, requireUser } from "@/lib/api";
 
-/** GET ?lat=&lng=&busy=6,7 → climate summary. Monthly normals are cached in the DB per ~10 km cell. */
+/**
+ * GET ?lat=&lng=&busy=6,7 → climate summary. Open to guests (Explore works before sign-up).
+ * Monthly normals are cached per ~10 km cell: in the DB for members, in the server cache for guests.
+ */
 export async function GET(req: Request) {
   const { supabase, user } = await requireUser();
-  if (!user) return jsonError("Not signed in", 401);
 
   const sp = new URL(req.url).searchParams;
   const lat = Number(sp.get("lat"));
@@ -15,6 +18,14 @@ export async function GET(req: Request) {
 
   const key = `${lat.toFixed(1)},${lng.toFixed(1)}`;
   let normals: MonthNormal[] | null = null;
+  if (!user) {
+    try {
+      normals = await unstable_cache(async () => monthlyNormals(await fetchDailyWeather(lat, lng)), ["climate-normals", key], { revalidate: 60 * 60 * 24 * 30 })();
+    } catch (err) {
+      return jsonError((err as Error).message, 502);
+    }
+    return NextResponse.json(summarize(normals, lat, busy), { headers: { "Cache-Control": "private, max-age=86400" } });
+  }
   const { data: cached } = await supabase.from("climate_cache").select("normals").eq("place_key", key).maybeSingle();
   if (cached?.normals) normals = cached.normals as MonthNormal[];
 

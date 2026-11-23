@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { loadProfile, requireUser } from "@/lib/api";
+import type { Profile } from "@/lib/schemas";
+
+const GUEST: Profile = { traveler_types: [], interests: [], pace: "balanced", budget_style: "mid" };
 import { DISCLOSURE, destinations, matchDestination, rankForVibe, searchExperiences, viatorEnabled } from "@/lib/viator";
 
 /**
@@ -8,7 +11,6 @@ import { DISCLOSURE, destinations, matchDestination, rankForVibe, searchExperien
  */
 export async function GET(req: Request) {
   const { supabase, user } = await requireUser();
-  if (!user) return NextResponse.json({ experiences: [] }, { status: 401 });
   if (!viatorEnabled()) return NextResponse.json({ experiences: [], enabled: false });
 
   const sp = new URL(req.url).searchParams;
@@ -22,7 +24,7 @@ export async function GET(req: Request) {
   try {
     const dest = matchDestination(name, lat, lng, await destinations());
     if (!dest) return NextResponse.json({ experiences: [] });
-    const [profile, list] = await Promise.all([loadProfile(supabase, user.id), searchExperiences(dest.destinationId, currency)]);
+    const [profile, list] = await Promise.all([user ? loadProfile(supabase, user.id) : Promise.resolve(GUEST), searchExperiences(dest.destinationId, currency)]);
     return NextResponse.json(
       { destination: { id: dest.destinationId, name: dest.name }, experiences: rankForVibe(list, profile).slice(0, limit), disclosure: DISCLOSURE },
       { headers: { "Cache-Control": "private, max-age=3600" } },

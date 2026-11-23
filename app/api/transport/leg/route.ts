@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, loadProfile, requireUser } from "@/lib/api";
+import type { Profile } from "@/lib/schemas";
+
+const GUEST: Profile = { traveler_types: [], interests: [], pace: "balanced", budget_style: "mid" };
 import { cached } from "@/lib/places-cache";
 import { applyLive, legBetween, liveEligible, parseSbbDuration, sbbStationName, type LegPlace, type LiveJourney } from "@/lib/transport";
 
@@ -11,14 +14,13 @@ const Place = z.object({ name: z.string().min(1), lat: z.coerce.number(), lng: z
  * → { leg } with scenic + everyday options; live Swiss times when the leg touches Switzerland.
  */
 export async function GET(req: Request) {
-  const { supabase, user } = await requireUser();
-  if (!user) return jsonError("Not signed in", 401);
+  const { supabase, user } = await requireUser(); // guests get the same journeys, without personal tweaks
   const sp = new URL(req.url).searchParams;
   const from = Place.safeParse({ name: sp.get("from"), lat: sp.get("flat"), lng: sp.get("flng"), iso2: (sp.get("fiso") ?? "").toUpperCase() });
   const to = Place.safeParse({ name: sp.get("to"), lat: sp.get("tlat"), lng: sp.get("tlng"), iso2: (sp.get("tiso") ?? "").toUpperCase() });
   if (!from.success || !to.success) return jsonError("from/to places required");
 
-  const profile = await loadProfile(supabase, user.id);
+  const profile = user ? await loadProfile(supabase, user.id) : GUEST;
   let leg = legBetween(from.data, to.data, profile.interests, profile.traveler_types);
 
   if (liveEligible(from.data, to.data)) {

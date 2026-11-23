@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
 import { QUIZ, TYPE_LABELS, profileFromAnswers } from "@/lib/quiz";
 import { createClient } from "@/lib/supabase/client";
+import { nextFromUrl } from "@/lib/auth-validation";
 import { SkyHero } from "@/components/SkyHero";
 
 export function Quiz({ initial, returning }: { initial: Record<string, string[]>; returning: boolean }) {
@@ -35,7 +36,7 @@ export function Quiz({ initial, returning }: { initial: Record<string, string[]>
     await supabase
       .from("profiles")
       .upsert({ user_id: data.user!.id, ...profile, onboarded: true, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-    router.push(returning ? "/home" : "/map");
+    router.push(nextFromUrl() ?? (returning ? "/home" : "/map"));
     router.refresh();
   }
 

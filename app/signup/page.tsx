@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { CURRENCIES } from "@/lib/currency";
 import { currencyForCountry } from "@/lib/countries";
 import { CountryInput } from "@/components/forms/CountryInput";
-import { friendlyAuthError, validateSignup, type FieldErrors, type SignupInput } from "@/lib/auth-validation";
+import { friendlyAuthError, nextFromUrl, validateSignup, withNext, type FieldErrors, type SignupInput } from "@/lib/auth-validation";
 import { AuthShell, FieldError } from "@/components/auth/AuthShell";
 
 export default function SignupPage() {
@@ -17,6 +17,8 @@ export default function SignupPage() {
     name: "", email: "", password: "", confirm: "", homeCountry: "", currency: "USD", acceptTerms: false,
   });
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [next, setNext] = useState<string | null>(null); // where to go after sign-up (e.g. back to a guest plan)
+  useEffect(() => setNext(nextFromUrl()), []);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<React.ReactNode>("");
   const set = <K extends keyof SignupInput>(k: K, v: SignupInput[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -69,19 +71,19 @@ export default function SignupPage() {
     }
     if (data.session) {
       // Email confirmation is switched off in Supabase: the account is ready straight away.
-      router.push("/onboarding");
+      router.push(withNext("/onboarding", nextFromUrl()));
       router.refresh();
       return;
     }
-    router.push(`/verify?email=${encodeURIComponent(email)}`);
+    router.push(withNext(`/verify?email=${encodeURIComponent(email)}`, nextFromUrl()));
   }
 
   return (
     <AuthShell
       emoji="✈️"
       title="Create your account"
-      subtitle="Step 1 of 2 · then we'll email you a code to verify it's you"
-      footer={<>Already have an account? <Link href="/login" className="font-semibold text-brand">Log in</Link></>}
+      subtitle={<>Free · takes 30 seconds<br />Step 1 of 2 · then we&apos;ll email you a code to verify it&apos;s you</>}
+      footer={<>Already have an account? <Link href={withNext("/login", next)} className="font-semibold text-brand">Log in</Link></>}
     >
       <form onSubmit={submit} noValidate className="space-y-4">
         <div>

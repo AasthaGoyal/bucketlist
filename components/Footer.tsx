@@ -8,6 +8,7 @@ export function Footer({ signedIn }: { signedIn: boolean }) {
         <Logo size="sm" />
         <p className="text-center">Dream it, plan it, go. Every place checked against this year&apos;s reviews.</p>
         <nav className="flex gap-4">
+          <Link href="/guides" className="hover:text-brand">Travel guides</Link>
           <Link href="/terms" className="hover:text-brand">Terms</Link>
           <Link href="/privacy" className="hover:text-brand">Privacy</Link>
         </nav>

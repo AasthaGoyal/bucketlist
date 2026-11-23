@@ -68,3 +68,26 @@ export function friendlyAuthError(message: string): string {
   if (/password should be|weak password/i.test(message)) return "Choose a stronger password (8+ characters, letters and numbers).";
   return message;
 }
+
+/**
+ * Where to go after sign-up / log-in. Only same-site paths ("/explore?add=japan"): never "//evil.com",
+ * "/\\evil.com" or full URLs, so the link can't send people to another site.
+ */
+export function safeNext(raw: string | null | undefined): string | null {
+  if (!raw || raw.length > 300) return null;
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return null;
+  if (/[\r\n\t]/.test(raw)) return null;
+  return raw;
+}
+
+/** Adds ?next=… (or &next=…) to a path when there's somewhere to go afterwards. */
+export function withNext(path: string, next: string | null | undefined) {
+  const n = safeNext(next);
+  return n ? `${path}${path.includes("?") ? "&" : "?"}next=${encodeURIComponent(n)}` : path;
+}
+
+/** The ?next= of the current page (browser only). */
+export function nextFromUrl(): string | null {
+  if (typeof window === "undefined") return null;
+  return safeNext(new URLSearchParams(window.location.search).get("next"));
+}

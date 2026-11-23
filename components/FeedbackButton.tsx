@@ -48,7 +48,11 @@ export function FeedbackButton({ signedIn }: { signedIn: boolean }) {
     setEmail("");
   }
 
-  const bottom = signedIn ? "bottom-20 md:bottom-6" : "bottom-4 sm:bottom-6";
+  // Explore has its own trip bar pinned to the bottom: sit above it there.
+  const onExplore = path?.startsWith("/explore");
+  const bottom = onExplore
+    ? signedIn ? "bottom-44 md:bottom-48" : "bottom-28 md:bottom-48"
+    : signedIn ? "bottom-20 md:bottom-6" : "bottom-4 sm:bottom-6";
 
   return (
     <div className={`fixed right-4 z-50 flex flex-col items-end gap-2 print:hidden sm:right-6 ${bottom}`}>

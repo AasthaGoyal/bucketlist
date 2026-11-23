@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { friendlyAuthError, isEmail } from "@/lib/auth-validation";
+import { friendlyAuthError, isEmail, safeNext, withNext } from "@/lib/auth-validation";
 import { AuthShell } from "@/components/auth/AuthShell";
 
 export function LoginForm() {
@@ -28,13 +28,13 @@ export function LoginForm() {
       if (/email not confirmed/i.test(error.message)) {
         // Signed up but never verified: send a fresh code and finish step 2.
         await supabase.auth.resend({ type: "signup", email: addr });
-        router.push(`/verify?email=${encodeURIComponent(addr)}&resent=1`);
+        router.push(withNext(`/verify?email=${encodeURIComponent(addr)}&resent=1`, safeNext(params.get("next"))));
         return;
       }
       setBusy(false);
       return setError(friendlyAuthError(error.message));
     }
-    router.push("/home");
+    router.push(safeNext(params.get("next")) ?? "/home");
     router.refresh();
   }
 
@@ -43,7 +43,7 @@ export function LoginForm() {
       emoji="🧭"
       title="Welcome back"
       subtitle="Log in to your map and trips."
-      footer={<>New here? <Link href="/signup" className="font-semibold text-brand">Create an account</Link></>}
+      footer={<>New here? <Link href={withNext("/signup", safeNext(params.get("next")))} className="font-semibold text-brand">Create an account</Link></>}
     >
       <form onSubmit={submit} noValidate className="space-y-4">
         {notice && <p className="rounded-xl bg-sea/10 p-3 text-sm text-sea">{notice}</p>}

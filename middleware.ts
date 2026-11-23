@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/signup", "/verify", "/forgot", "/terms", "/privacy", "/auth", "/share/"];
+const PUBLIC_PATHS = ["/login", "/signup", "/verify", "/forgot", "/terms", "/privacy", "/auth", "/share/", "/guides", "/explore", "/sitemap.xml", "/robots.txt"];
 /** Pages a signed-in user has no reason to see. */
 const SIGNED_OUT_ONLY = ["/login", "/signup", "/verify"];
 
@@ -29,8 +29,9 @@ export async function middleware(request: NextRequest) {
 
   if (!data.user && !isPublic && !path.startsWith("/api")) {
     const url = request.nextUrl.clone();
+    const next = path + request.nextUrl.search;
     url.pathname = "/login";
-    url.search = "";
+    url.search = path === "/home" ? "" : `?next=${encodeURIComponent(next)}`;
     return NextResponse.redirect(url);
   }
   if (data.user && SIGNED_OUT_ONLY.some((p) => path.startsWith(p))) {

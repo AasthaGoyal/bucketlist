@@ -10,6 +10,8 @@ import { LogoArt } from "@/components/Logo";
 import { DreamSlideshow, type Slide } from "@/components/home/DreamSlideshow";
 import { Postcard } from "@/components/postcard/Postcard";
 
+const GUIDES = ["japan", "italy", "switzerland", "thailand", "greece", "new-zealand"];
+
 const SLIDES = ["switzerland", "greece", "japan", "peru", "norway", "morocco", "new-zealand", "italy"];
 
 const PILLARS = [
@@ -26,7 +28,7 @@ export default async function Landing() {
     const c = COUNTRIES.find((x) => x.id === id)!;
     const i = INSPO[id];
     const p = inspoPhoto(id, 1280)!;
-    return { id, spot: i.spot, country: c.name, code: c.code, flag: flag(c.iso2), img: p.url, credit: p.credit, page: p.page, best: bestLabel(i.best), hook: i.hook, quote: quoteFor(k), planHref: "/signup" };
+    return { id, spot: i.spot, country: c.name, code: c.code, flag: flag(c.iso2), img: p.url, credit: p.credit, page: p.page, best: bestLabel(i.best), hook: i.hook, quote: quoteFor(k), planHref: `/explore?add=${id}` };
   });
 
   return (
@@ -45,9 +47,12 @@ export default async function Landing() {
               Bucketlist turns the places you dream about into real trips, with plans built around how you travel and every place checked against this year&apos;s reviews.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
-              <Link href="/signup" className="btn-cta px-8 py-3.5 text-base">Start my bucket list, free</Link>
-              <Link href="/login" className="btn border border-brand/20 bg-white/80 px-8 py-3.5 text-base text-brand hover:bg-white">Log in</Link>
+              <Link href="/explore" className="btn-cta px-8 py-3.5 text-base">Start planning, no sign-up</Link>
+              <Link href="/signup" className="btn border border-brand/20 bg-white/80 px-8 py-3.5 text-base text-brand hover:bg-white">Create free account</Link>
             </div>
+            <p className="mt-3 text-sm text-brand md:text-left">
+              Already have an account? <Link href="/login" className="font-semibold underline underline-offset-2">Log in</Link>
+            </p>
           </div>
           <div className="mx-auto -my-6 w-72 sm:w-96 md:w-full md:max-w-[500px]">
             <LogoArt priority />
@@ -72,7 +77,34 @@ export default async function Landing() {
           ))}
         </div>
         <div className="text-center">
-          <Link href="/signup" className="btn-primary px-8 py-3 text-base">Create my free account</Link>
+          <Link href="/explore" className="btn-primary px-8 py-3 text-base">Start planning, free</Link>
+        </div>
+      </section>
+
+      <section aria-labelledby="guides" className="space-y-5">
+        <div className="text-center">
+          <h2 id="guides" className="font-display text-3xl font-semibold text-brand sm:text-4xl">Not sure where to go yet?</h2>
+          <p className="mt-1 text-muted">Best time to visit, days needed and cost per day, for {COUNTRIES.length} countries.</p>
+        </div>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {GUIDES.map((id) => {
+            const c = COUNTRIES.find((x) => x.id === id)!;
+            const p = inspoPhoto(id, 500);
+            return (
+              <li key={id}>
+                <Link href={`/guides/${id}`} className="group block overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md">
+                  <div className="aspect-[4/3] bg-surface-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {p && <img src={p.url} alt={`${INSPO[id].spot}, ${c.name}`} loading="lazy" className="h-full w-full object-cover" />}
+                  </div>
+                  <p className="p-2.5 text-sm font-semibold group-hover:text-brand">{flag(c.iso2)} {c.name}</p>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="text-center">
+          <Link href="/guides" className="font-semibold text-brand underline-offset-2 hover:underline">See all travel guides →</Link>
         </div>
       </section>
     </div>

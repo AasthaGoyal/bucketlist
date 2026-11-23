@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
-import { jsonError, requireUser } from "@/lib/api";
 
-/** Fallback for places not in the built-in guide: Open-Meteo geocoding (free, no key). */
+/** Fallback for places not in the built-in guide: Open-Meteo geocoding (free, no key). Open to guests too. */
 export async function GET(req: Request) {
-  const { user } = await requireUser();
-  if (!user) return jsonError("Not signed in", 401);
   const sp = new URL(req.url).searchParams;
   const q = sp.get("q")?.trim();
   const country = sp.get("country")?.trim().toUpperCase(); // optional ISO2: only places in this country

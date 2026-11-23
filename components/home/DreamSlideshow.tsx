@@ -115,7 +115,7 @@ export function DreamSlideshow({ slides, onList = [], signedIn = true }: { slide
             ) : (
               <Link href="/signup" className="btn bg-white text-brand shadow-sm hover:bg-white/90">❤️ Save it: sign up</Link>
             )}
-            <Link href={signedIn ? s.planHref : "/signup"} className="btn border border-white/70 text-white hover:bg-white/15">Plan this →</Link>
+            <Link href={s.planHref} className="btn border border-white/70 text-white hover:bg-white/15">Plan this →</Link>
           </div>
         </div>
 

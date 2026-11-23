@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { friendlyAuthError, isCodeComplete, isEmail } from "@/lib/auth-validation";
+import { friendlyAuthError, isCodeComplete, isEmail, safeNext, withNext } from "@/lib/auth-validation";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { CodeInput } from "@/components/auth/CodeInput";
 
@@ -39,7 +39,7 @@ export function VerifyForm() {
     }
     setState("done");
     setTimeout(() => {
-      router.push("/onboarding");
+      router.push(withNext("/onboarding", safeNext(params.get("next"))));
       router.refresh();
     }, 1200);
   }

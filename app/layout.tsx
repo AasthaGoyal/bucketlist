@@ -16,6 +16,7 @@ const hand = Caveat({ variable: "--font-hand", subsets: ["latin"], weight: ["600
 export const viewport = { colorScheme: "light", themeColor: "#74c3fb" };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.mybucketlist.travel"),
   title: { default: "Bucketlist", template: "%s · Bucketlist" },
   description: "Pin your bucket list, see when to go, and get itineraries where every place is checked: open, loved and reviewed this year.",
 };

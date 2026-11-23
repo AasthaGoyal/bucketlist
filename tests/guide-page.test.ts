@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { COUNTRIES } from "@/lib/guide/destinations";
+import {
+  countriesByRegion, guideCountry, guideDescription, guideTitle, planHref, relatedCountries, suggestedRoute, timingSentence,
+} from "@/lib/guide/guide-page";
+import { safeNext, withNext } from "@/lib/auth-validation";
+
+const japan = guideCountry("japan")!;
+const swiss = guideCountry("switzerland")!;
+
+describe("guide pages", () => {
+  it("every country belongs to exactly one region", () => {
+    const listed = countriesByRegion().flatMap((r) => r.countries.map((c) => c.id));
+    expect(listed.sort()).toEqual(COUNTRIES.map((c) => c.id).sort());
+  });
+
+  it("unknown countries have no guide", () => {
+    expect(guideCountry("atlantis")).toBeNull();
+  });
+
+  it("related guides are nearby, in the same region, and never the country itself", () => {
+    const near = relatedCountries(swiss).map((c) => c.id);
+    expect(near).toHaveLength(3);
+    expect(near).not.toContain("switzerland");
+    expect(near.some((id) => ["austria", "italy", "france", "germany"].includes(id))).toBe(true);
+    expect(relatedCountries(japan).map((c) => c.id)).toContain("south-korea");
+  });
+
+  it("the suggested route starts at the gateway and fills the ideal days exactly", () => {
+    for (const c of COUNTRIES) {
+      const route = suggestedRoute(c);
+      expect(route.reduce((s, r) => s + r.days, 0)).toBe(c.days.ideal);
+      if (c.gateway && route.length) expect(route[0].name).toBe(c.gateway);
+    }
+  });
+
+  it("explains timing in plain words, with or without live weather", () => {
+    expect(timingSentence(swiss, { best: [5, 6, 7], shoulder: [8] })).toBe("Best weather: Jun–Aug. Best value: Sep. Busiest: Jul–Aug.");
+    expect(timingSentence(japan, null)).toMatch(/^Best weather: /);
+  });
+
+  it("writes titles and descriptions with real numbers", () => {
+    expect(guideTitle(japan)).toBe("Japan travel guide: best time to visit, cost per day & top places");
+    const d = guideDescription(swiss, { best: [5, 6, 7] });
+    expect(d).toContain(`ideal ${swiss.days.ideal} days`);
+    expect(d).toContain(`from $${swiss.dailyUsd[0]}/day`);
+    expect(d).toContain("best Jun–Aug");
+  });
+
+  it("'Plan this trip' opens the planner with the country added", () => {
+    expect(planHref(japan)).toBe("/explore?add=japan");
+  });
+});
+
+describe("where to go after sign-up", () => {
+  it("only allows paths on this site", () => {
+    expect(safeNext("/explore?resume=1")).toBe("/explore?resume=1");
+    expect(safeNext("//evil.com")).toBeNull();
+    expect(safeNext("/\\evil.com")).toBeNull();
+    expect(safeNext("https://evil.com")).toBeNull();
+    expect(safeNext("javascript:alert(1)")).toBeNull();
+    expect(safeNext(null)).toBeNull();
+  });
+
+  it("adds next to a link only when there is one", () => {
+    expect(withNext("/onboarding", "/explore?resume=1")).toBe("/onboarding?next=%2Fexplore%3Fresume%3D1");
+    expect(withNext("/verify?email=a%40b.co", "/explore")).toBe("/verify?email=a%40b.co&next=%2Fexplore");
+    expect(withNext("/onboarding", "//evil.com")).toBe("/onboarding");
+  });
+});
