@@ -3,6 +3,8 @@ import { Caveat, Fraunces, Geist } from "next/font/google";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
+import { FeedbackButton } from "@/components/FeedbackButton";
+import { Analytics } from "@vercel/analytics/next";
 import { getUser } from "@/lib/supabase/server";
 
 // Fraunces: warm editorial serif for headings · Geist: everything you read or press
@@ -41,6 +43,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {user && <Nav name={profile?.name ?? null} email={user.email ?? null} />}
         <main className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 sm:px-6">{children}</main>
         <Footer signedIn={!!user} />
+        <FeedbackButton signedIn={!!user} />
+        <Analytics />
       </body>
     </html>
   );
