@@ -11,11 +11,8 @@ import {
 } from "@/lib/guide/guide-page";
 import { guideClimate } from "@/lib/guide/guide-climate";
 
-export const revalidate = 2592000; // 30 days
-export const dynamicParams = true;
-export function generateStaticParams() {
-  return []; // built on first visit, then cached: no weather calls at deploy time
-}
+// Rendered per request (the site layout reads the sign-in cookie, so this page can't be statically cached).
+// It stays fast: the weather is cached for 30 days per country in guideClimate().
 
 type Props = { params: Promise<{ country: string }> };
 
