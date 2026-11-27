@@ -6,7 +6,7 @@ import { flag } from "@/lib/guide/search";
 import { INSPO, inspoPhoto } from "@/lib/inspiration";
 import { MONTHS, bestLabel, monthKinds, type ClimateSummary } from "@/lib/climate";
 import {
-  SITE_URL, bestMonthsFor, climatePoint, guideCountry, guideDescription, guideTitle, planHref, regionOf, relatedCountries,
+  SITE_URL, bestMonthsFor, climatePoint, guideFaqs, guideCountry, guideDescription, guideTitle, planHref, regionOf, relatedCountries,
   scenicRoutesIn, suggestedRoute, timingSentence, usd,
 } from "@/lib/guide/guide-page";
 import { guideClimate } from "@/lib/guide/guide-climate";
@@ -84,6 +84,7 @@ export default async function GuidePage({ params }: Props) {
   const related = relatedCountries(c);
   const notes = Object.entries(c.notes ?? {}).sort(([a], [b]) => Number(a) - Number(b));
   const point = climatePoint(c);
+  const faqs = guideFaqs(c, climate);
 
   const jsonLd = [
     {
@@ -103,6 +104,11 @@ export default async function GuidePage({ params }: Props) {
         { "@type": "ListItem", position: 1, name: "Travel guides", item: `${SITE_URL}/guides` },
         { "@type": "ListItem", position: 2, name: c.name, item: `${SITE_URL}/guides/${c.id}` },
       ],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
     },
   ];
 
@@ -225,6 +231,21 @@ export default async function GuidePage({ params }: Props) {
           </ul>
         </section>
       )}
+
+      <section aria-labelledby="faq" className="space-y-3">
+        <h2 id="faq" className="font-display text-2xl font-bold text-brand sm:text-3xl">{c.name} travel FAQ</h2>
+        <div className="space-y-2">
+          {faqs.map((f) => (
+            <details key={f.q} className="group rounded-2xl bg-surface px-5 py-3 ring-1 ring-line open:ring-brand/30">
+              <summary className="cursor-pointer list-none font-semibold marker:hidden">
+                <span className="mr-2 inline-block transition group-open:rotate-90" aria-hidden>›</span>
+                {f.q}
+              </summary>
+              <p className="mt-2 text-muted">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
 
       <section className="rounded-3xl bg-sun-tint p-6 text-center sm:p-10">
         <h2 className="font-display text-2xl font-bold text-brand sm:text-3xl">Plan your {c.name} trip in minutes</h2>

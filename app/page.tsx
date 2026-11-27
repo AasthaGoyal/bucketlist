@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
@@ -5,6 +6,7 @@ import { COUNTRIES } from "@/lib/guide/destinations";
 import { INSPO, inspoPhoto, quoteFor } from "@/lib/inspiration";
 import { bestLabel } from "@/lib/climate";
 import { flag } from "@/lib/guide/search";
+import { SITE_URL } from "@/lib/guide/guide-page";
 import { SkyHero } from "@/components/SkyHero";
 import { LogoArt } from "@/components/Logo";
 import { DreamSlideshow, type Slide } from "@/components/home/DreamSlideshow";
@@ -20,6 +22,29 @@ const PILLARS = [
   { id: "japan", caption: "From dream to plan 🗺️", text: "Pin your bucket list, see the best and best-value months, then turn it into a day-by-day trip." },
 ];
 
+const TITLE = "Bucketlist: free trip planner with day-by-day itineraries";
+const DESCRIPTION =
+  "Plan your dream trip for free: see the best time to visit, what it costs per day and how many days you need, then get a day-by-day itinerary where every place is open, rated 4.0★+ and reviewed this year.";
+
+export const metadata: Metadata = {
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: "/" },
+};
+
+/** Tells Google the site's name and logo (shown next to search results). */
+const SITE_JSON_LD = [
+  { "@context": "https://schema.org", "@type": "WebSite", name: "Bucketlist", alternateName: "My Bucketlist Travel", url: `${SITE_URL}/` },
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Bucketlist",
+    url: `${SITE_URL}/`,
+    logo: `${SITE_URL}/brand/bucketlist-logo-640.png`,
+  },
+];
+
 export default async function Landing() {
   const { user } = await getUser();
   if (user) redirect("/home");
@@ -33,6 +58,7 @@ export default async function Landing() {
 
   return (
     <div className="space-y-16">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSON_LD) }} />
       <SkyHero className="pb-14 pt-10 sm:pb-20 sm:pt-14">
         <div className="grid items-center gap-8 md:grid-cols-[1.15fr_1fr]">
           <div className="text-center md:text-left">

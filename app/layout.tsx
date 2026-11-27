@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.mybucketlist.travel"),
   title: { default: "Bucketlist", template: "%s · Bucketlist" },
   description: "Pin your bucket list, see when to go, and get itineraries where every place is checked: open, loved and reviewed this year.",
+  applicationName: "Bucketlist",
+  openGraph: { siteName: "Bucketlist", type: "website", locale: "en_NZ" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

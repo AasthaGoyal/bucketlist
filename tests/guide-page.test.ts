@@ -68,3 +68,23 @@ describe("where to go after sign-up", () => {
     expect(withNext("/onboarding", "//evil.com")).toBe("/onboarding");
   });
 });
+
+describe("guide FAQs", () => {
+  it("answers the common questions with this country's real numbers", async () => {
+    const { guideFaqs, priceLevel } = await import("@/lib/guide/guide-page");
+    const faqs = guideFaqs(japan, { best: [4, 9], shoulder: [5, 8] });
+    const qs = faqs.map((f) => f.q);
+    expect(qs).toEqual([
+      "What is the best time to visit Japan?",
+      "How many days do you need in Japan?",
+      "Is Japan expensive to visit?",
+      "When is the cheapest time to visit Japan?",
+      "What are the must-see places in Japan?",
+    ]);
+    expect(faqs[1].a).toContain(`About ${japan.days.ideal} days`);
+    expect(faqs[2].a).toContain(`$${japan.dailyUsd[0]} a day`);
+    expect(priceLevel(swiss)).toBe("expensive");
+    // no measured weather → no "cheapest time" question (we don't guess)
+    expect(guideFaqs(japan, null).some((f) => f.q.startsWith("When is the cheapest"))).toBe(false);
+  });
+});

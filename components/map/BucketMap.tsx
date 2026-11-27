@@ -8,6 +8,8 @@ import { COUNTRIES, WorldMap, type CountryFeature } from "./WorldMap";
 import { SkyHero } from "@/components/SkyHero";
 import { Postcard } from "@/components/postcard/Postcard";
 import { Stamp } from "@/components/postcard/Stamp";
+import { PassportShare } from "./PassportShare";
+import { TOTAL_COUNTRIES } from "@/lib/passport";
 import { usePhoto } from "@/components/usePhoto";
 import { countryByMapCode, flag } from "@/lib/guide/search";
 import { INSPO } from "@/lib/inspiration";
@@ -27,7 +29,6 @@ export type BucketItem = {
 
 type PlaceResult = { place_id: string; name: string; address: string; lat: number | null; lng: number | null };
 
-const TOTAL_COUNTRIES = 195;
 
 export function BucketMap({ initial }: { initial: BucketItem[] }) {
   const supabase = useMemo(() => createClient(), []);
@@ -201,7 +202,10 @@ export function BucketMap({ initial }: { initial: BucketItem[] }) {
 
       {/* visited as stamps */}
       <section>
-        <h2 className="font-display text-3xl font-semibold text-brand">🛂 Been there</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-3xl font-semibold text-brand">🛂 Been there</h2>
+          <PassportShare visitedCount={visited.length} />
+        </div>
         <p className="mb-4 text-muted">{visited.length ? `${visited.length} stamp${visited.length === 1 ? "" : "s"} in your passport.` : "Mark the countries you've visited and collect a stamp for each."}</p>
         {visited.length > 0 && (
           <div className="card flex flex-wrap gap-5 p-6">

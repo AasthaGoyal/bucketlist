@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/signup", "/verify", "/forgot", "/terms", "/privacy", "/auth", "/share/", "/guides", "/explore", "/sitemap.xml", "/robots.txt"];
+const PUBLIC_PATHS = ["/login", "/signup", "/verify", "/forgot", "/terms", "/privacy", "/auth", "/share/", "/guides", "/explore", "/sitemap.xml", "/robots.txt", "/opengraph-image"];
 /** Pages a signed-in user has no reason to see. */
 const SIGNED_OUT_ONLY = ["/login", "/signup", "/verify"];
 

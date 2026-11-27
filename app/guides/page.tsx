@@ -9,6 +9,12 @@ export const metadata: Metadata = {
   title: { absolute: `Travel guides for ${COUNTRIES.length} countries: best time to visit & cost per day | Bucketlist` },
   description: `When to go, how many days you need, what it costs per day and the top places, for ${COUNTRIES.length} countries from Japan to Switzerland.`,
   alternates: { canonical: "/guides" },
+  openGraph: {
+    title: `Travel guides for ${COUNTRIES.length} countries | Bucketlist`,
+    description: "When to go, how many days you need and what it costs per day, for every country we cover.",
+    url: "/guides",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630 }],
+  },
 };
 
 export default function GuidesIndex() {

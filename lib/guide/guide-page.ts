@@ -106,3 +106,45 @@ export function guideDescription(c: Country, climate: Pick<ClimateSummary, "best
 export function planHref(c: Country) {
   return `/explore?add=${encodeURIComponent(c.id)}`;
 }
+
+export type Faq = { q: string; a: string };
+
+/** How pricey a country feels, from the comfortable-style daily budget (USD). */
+export function priceLevel(c: Country): "budget-friendly" | "mid-range" | "expensive" {
+  const comfy = c.dailyUsd[1];
+  return comfy < 110 ? "budget-friendly" : comfy < 200 ? "mid-range" : "expensive";
+}
+
+/** Common questions people search for, answered from our own data (shown on the page and as FAQ structured data). */
+export function guideFaqs(c: Country, climate: Pick<ClimateSummary, "best" | "shoulder"> | null): Faq[] {
+  const faqs: Faq[] = [];
+  const best = bestMonthsFor(c, climate);
+  if (best.length) {
+    faqs.push({
+      q: `What is the best time to visit ${c.name}?`,
+      a: `${timingSentence(c, climate)} ${c.busy.length ? "Book stays early for the busy months." : ""}`.trim(),
+    });
+  }
+  faqs.push({
+    q: `How many days do you need in ${c.name}?`,
+    a: `About ${c.days.ideal} days is ideal for a first trip. ${c.days.min} days covers the highlights at a fast pace, and ${c.days.max} days lets you slow down and add more places.`,
+  });
+  const level = priceLevel(c);
+  faqs.push({
+    q: `Is ${c.name} expensive to visit?`,
+    a: `${c.name} is ${level === "expensive" ? "on the expensive side" : level === "mid-range" ? "mid-range" : "budget-friendly"}. Expect about ${usd(c.dailyUsd[0])} a day as a backpacker, ${usd(c.dailyUsd[1])} a day travelling comfortably and ${usd(c.dailyUsd[2])}+ a day for luxury, per person, covering stay, food, local transport and activities (approximate, flights not included).`,
+  });
+  const value = climate?.shoulder.filter((m) => !c.busy.includes(m)) ?? [];
+  if (value.length) {
+    faqs.push({
+      q: `When is the cheapest time to visit ${c.name}?`,
+      a: `${bestLabel(value)}: the weather is still good, but it's outside peak season, so there are fewer crowds and stays usually cost less.`,
+    });
+  }
+  const top = c.highlights.slice(0, 4).map((h) => h.name);
+  faqs.push({
+    q: `What are the must-see places in ${c.name}?`,
+    a: `Most travellers start with ${top.slice(0, -1).join(", ")}${top.length > 1 ? " and " : ""}${top[top.length - 1]}. ${c.highlights[0].name}: ${c.highlights[0].blurb.toLowerCase()}.`,
+  });
+  return faqs;
+}
