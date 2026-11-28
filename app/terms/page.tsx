@@ -1,4 +1,8 @@
-export const metadata = { title: "Terms · Bucketlist" };
+export const metadata = {
+  title: "Terms",
+  description: "The terms for using Bucketlist, the free trip planner: what our suggestions are, how bookings with partners work, and looking after your account.",
+  alternates: { canonical: "/terms" },
+};
 
 export default function TermsPage() {
   return (

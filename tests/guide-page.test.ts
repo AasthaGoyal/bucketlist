@@ -4,6 +4,7 @@ import {
   countriesByRegion, guideCountry, guideDescription, guideTitle, planHref, relatedCountries, suggestedRoute, timingSentence,
 } from "@/lib/guide/guide-page";
 import { safeNext, withNext } from "@/lib/auth-validation";
+import { SEO_DESC_MAX, SEO_DESC_MIN, SEO_TITLE_MAX } from "@/lib/guide/guide-page";
 
 const japan = guideCountry("japan")!;
 const swiss = guideCountry("switzerland")!;
@@ -40,7 +41,7 @@ describe("guide pages", () => {
   });
 
   it("writes titles and descriptions with real numbers", () => {
-    expect(guideTitle(japan)).toBe("Japan travel guide: best time to visit, cost per day & top places");
+    expect(guideTitle(japan)).toBe("Japan travel guide: best time to visit & cost per day");
     const d = guideDescription(swiss, { best: [5, 6, 7] });
     expect(d).toContain(`ideal ${swiss.days.ideal} days`);
     expect(d).toContain(`from $${swiss.dailyUsd[0]}/day`);
@@ -86,5 +87,20 @@ describe("guide FAQs", () => {
     expect(priceLevel(swiss)).toBe("expensive");
     // no measured weather → no "cheapest time" question (we don't guess)
     expect(guideFaqs(japan, null).some((f) => f.q.startsWith("When is the cheapest"))).toBe(false);
+  });
+});
+
+describe("guide SEO lengths fit Google", () => {
+  it("every guide title is 60 characters or fewer", () => {
+    for (const c of COUNTRIES) expect(guideTitle(c).length, c.id).toBeLessThanOrEqual(SEO_TITLE_MAX);
+  });
+  it("every guide description is 120-160 characters, with and without weather data", () => {
+    for (const c of COUNTRIES) {
+      for (const climate of [null, { best: [3, 4, 9, 10] }]) {
+        const d = guideDescription(c, climate);
+        expect(d.length, `${c.id}: ${d}`).toBeGreaterThanOrEqual(SEO_DESC_MIN);
+        expect(d.length, `${c.id}: ${d}`).toBeLessThanOrEqual(SEO_DESC_MAX);
+      }
+    }
   });
 });

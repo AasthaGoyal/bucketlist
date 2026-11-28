@@ -24,7 +24,7 @@ const PILLARS = [
 
 const TITLE = "Bucketlist: free trip planner with day-by-day itineraries";
 const DESCRIPTION =
-  "Plan your dream trip for free: see the best time to visit, what it costs per day and how many days you need, then get a day-by-day itinerary where every place is open, rated 4.0★+ and reviewed this year.";
+  "Free trip planner: see the best time to visit, cost per day and how many days you need, then get a day-by-day itinerary of open, 4★+ places reviewed this year.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

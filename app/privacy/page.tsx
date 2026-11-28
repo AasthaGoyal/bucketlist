@@ -1,4 +1,8 @@
-export const metadata = { title: "Privacy · Bucketlist" };
+export const metadata = {
+  title: "Privacy",
+  description: "What Bucketlist stores, why, and who it's shared with: your trips stay private, AI and Places only see trip details, and you can delete your account any time.",
+  alternates: { canonical: "/privacy" },
+};
 
 export default function PrivacyPage() {
   return (

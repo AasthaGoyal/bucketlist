@@ -1,6 +1,20 @@
+import type { Metadata } from "next";
 import { getUser } from "@/lib/supabase/server";
 import { PROFILE_TO_TIER, searchGuide } from "@/lib/guide/search";
 import { Explorer } from "@/components/explore/Explorer";
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+/** Every /explore?add=… variant points Google at the plain /explore, and the variants themselves stay out of the index. */
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+  const hasQuery = Object.keys(await searchParams).length > 0;
+  return {
+    title: "Plan a trip",
+    description: "Pick countries and places, see the best months and the cost per day, then build a free day-by-day itinerary where every place is open and reviewed this year.",
+    alternates: { canonical: "/explore" },
+    ...(hasQuery ? { robots: { index: false, follow: true } } : {}),
+  };
+}
 
 /**
  * /explore?add=italy,france/paris  or  /explore?destination=Italy (from the map / old links).

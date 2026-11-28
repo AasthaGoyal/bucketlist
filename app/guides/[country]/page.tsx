@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = guideDescription(c, climate);
   const url = `/guides/${c.id}`;
   return {
-    title: { absolute: `${title} | Bucketlist` },
+    title: { absolute: title },
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: "article", siteName: "Bucketlist", images: photo ? [{ url: photo.url, width: 1280, alt: `${c.name}` }] : [] },

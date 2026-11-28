@@ -9,6 +9,23 @@ import { bestLabel, type ClimateSummary } from "../climate";
 
 export const SITE_URL = "https://www.mybucketlist.travel";
 
+/**
+ * When each page's content last really changed: the sitemap's lastmod. Bump these by hand when you
+ * change guide text or data (not on every deploy), so Google trusts the dates.
+ */
+export const CONTENT_UPDATED = {
+  guides: "2026-11-27", // default for every /guides/[country] page and the /guides index
+  home: "2026-11-27",
+  explore: "2026-11-27",
+  legal: "2026-11-27", // /terms and /privacy
+} as const;
+/** Per-country overrides when only one guide changed, e.g. { japan: "2026-12-05" }. */
+export const GUIDE_UPDATED: Record<string, string> = {};
+
+export function guideUpdated(id: string): string {
+  return GUIDE_UPDATED[id] ?? CONTENT_UPDATED.guides;
+}
+
 export const REGIONS = ["Europe", "Africa & Middle East", "Asia", "Americas & Oceania"] as const;
 export type Region = (typeof REGIONS)[number];
 
@@ -87,8 +104,19 @@ export function scenicRoutesIn(c: Country) {
   return SCENIC_ROUTES.filter((r) => r.countries.includes(c.iso2));
 }
 
+/** Google shows about 60 characters of a title, so use the longest wording that fits (no brand suffix: Google adds the site name). */
+export const SEO_TITLE_MAX = 60;
+/** Google shows about 160 characters of a description; much shorter wastes the space. */
+export const SEO_DESC_MIN = 120;
+export const SEO_DESC_MAX = 160;
+
 export function guideTitle(c: Country) {
-  return `${c.name} travel guide: best time to visit, cost per day & top places`;
+  const options = [
+    `${c.name} travel guide: best time to visit & cost per day`,
+    `${c.name} travel guide: best time & cost per day`,
+    `${c.name} travel guide: when to go & costs`,
+  ];
+  return options.find((t) => t.length <= SEO_TITLE_MAX) ?? options.at(-1)!;
 }
 
 export function guideDescription(c: Country, climate: Pick<ClimateSummary, "best"> | null) {
@@ -98,8 +126,21 @@ export function guideDescription(c: Country, climate: Pick<ClimateSummary, "best
     `from ${usd(c.dailyUsd[0])}/day`,
     best.length ? `best ${bestLabel(best)}` : null,
   ].filter(Boolean);
-  const places = c.highlights.slice(0, 3).map((h) => h.name).join(", ");
-  return `${bits.join(" · ")}. Top places: ${places}. Weather month by month, daily budgets and a day-by-day plan.`;
+  const tails = [
+    "Weather month by month, daily budgets and a day-by-day plan.",
+    "Month-by-month weather, budgets and a day-by-day plan.",
+    "Weather, budgets and a day-by-day plan.",
+    "Weather and budgets.",
+  ];
+  // most places + longest tail that still fits Google's ~160 characters
+  for (const n of [3, 2, 1]) {
+    const places = c.highlights.slice(0, n).map((h) => h.name).join(", ");
+    for (const tail of tails) {
+      const d = `${bits.join(" · ")}. Top places: ${places}. ${tail}`;
+      if (d.length <= SEO_DESC_MAX) return d;
+    }
+  }
+  return `${bits.join(" · ")}.`;
 }
 
 /** "Plan this trip" goes straight into the planner with this country added (no sign-up needed to start). */

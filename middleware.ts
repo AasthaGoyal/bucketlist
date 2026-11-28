@@ -1,9 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/signup", "/verify", "/forgot", "/terms", "/privacy", "/auth", "/share/", "/guides", "/explore", "/sitemap.xml", "/robots.txt", "/opengraph-image"];
-/** Pages a signed-in user has no reason to see. */
-const SIGNED_OUT_ONLY = ["/login", "/signup", "/verify"];
+import { isSignedOutOnly, needsSignIn } from "@/lib/route-access";
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -25,16 +23,15 @@ export async function middleware(request: NextRequest) {
 
   const { data } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
-  const isPublic = path === "/" || PUBLIC_PATHS.some((p) => path.startsWith(p));
 
-  if (!data.user && !isPublic && !path.startsWith("/api")) {
+  if (!data.user && needsSignIn(path)) {
     const url = request.nextUrl.clone();
     const next = path + request.nextUrl.search;
     url.pathname = "/login";
     url.search = path === "/home" ? "" : `?next=${encodeURIComponent(next)}`;
     return NextResponse.redirect(url);
   }
-  if (data.user && SIGNED_OUT_ONLY.some((p) => path.startsWith(p))) {
+  if (data.user && isSignedOutOnly(path)) {
     const url = request.nextUrl.clone();
     url.pathname = "/home";
     url.search = "";
