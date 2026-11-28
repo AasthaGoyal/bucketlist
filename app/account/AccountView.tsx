@@ -56,6 +56,11 @@ export function AccountView({ email, joined, hasPassword, currency: initialCurre
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [passwordSet, setPasswordSet] = useState(hasPassword);
 
+  const [delOpen, setDelOpen] = useState(false);
+  const [delWord, setDelWord] = useState("");
+  const [delBusy, setDelBusy] = useState(false);
+  const [delMsg, setDelMsg] = useState("");
+
 
   async function saveDetails(e: React.FormEvent) {
     e.preventDefault();
@@ -96,6 +101,20 @@ export function AccountView({ email, joined, hasPassword, currency: initialCurre
     setPw2("");
     setPasswordSet(true);
     setPwMsg({ ok: true, text: "✅ Password saved. You can now sign in with email + password." });
+  }
+
+  async function deleteAccount() {
+    setDelBusy(true);
+    setDelMsg("");
+    const res = await fetch("/api/account/delete", { method: "POST" });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setDelBusy(false);
+      return setDelMsg(body.error ?? "Something went wrong. Please try again.");
+    }
+    await supabase.auth.signOut().catch(() => {});
+    router.push("/login?deleted=1");
+    router.refresh();
   }
 
   async function signOut() {
@@ -220,6 +239,34 @@ export function AccountView({ email, joined, hasPassword, currency: initialCurre
       <div className="flex justify-end">
         <button onClick={signOut} className="btn-ghost">↩ Sign out</button>
       </div>
+
+      {/* delete account */}
+      <section className="card space-y-3 p-5">
+        <h2 className="font-display text-2xl font-semibold text-brand">🗑️ Delete my account</h2>
+        <p className="text-sm text-muted">
+          This permanently deletes your account, bucket list, trips, itineraries and uploaded bookings. It can&apos;t be undone.
+        </p>
+        {!delOpen ? (
+          <button type="button" onClick={() => setDelOpen(true)} className="btn-ghost text-pin-ink">Delete my account…</button>
+        ) : (
+          <div className="space-y-3">
+            <label className="label" htmlFor="del">Type DELETE to confirm</label>
+            <input id="del" className="input" value={delWord} onChange={(e) => setDelWord(e.target.value)} autoComplete="off" autoCapitalize="characters" />
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={deleteAccount}
+                disabled={delBusy || delWord.trim().toUpperCase() !== "DELETE"}
+                className="btn rounded-full bg-pin text-white"
+              >
+                {delBusy ? "Deleting…" : "Delete forever"}
+              </button>
+              <button type="button" onClick={() => { setDelOpen(false); setDelWord(""); setDelMsg(""); }} className="btn-ghost">Keep my account</button>
+            </div>
+            {delMsg && <p className="text-sm text-pin-ink">{delMsg}</p>}
+          </div>
+        )}
+      </section>
       </div>
     </div>
   );

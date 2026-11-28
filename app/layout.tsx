@@ -4,6 +4,7 @@ import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { FeedbackButton } from "@/components/FeedbackButton";
+import { NativeShell } from "@/components/native/NativeShell";
 import { Analytics } from "@vercel/analytics/next";
 import { getUser } from "@/lib/supabase/server";
 
@@ -13,7 +14,8 @@ const body = Geist({ variable: "--font-body", subsets: ["latin"] });
 // Caveat: handwritten captions on postcards only
 const hand = Caveat({ variable: "--font-hand", subsets: ["latin"], weight: ["600", "700"] });
 
-export const viewport = { colorScheme: "light", themeColor: "#74c3fb" };
+// viewportFit "cover" lets the phone app draw edge to edge; safe-area padding in globals.css keeps content clear of the notch
+export const viewport = { colorScheme: "light", themeColor: "#74c3fb", viewportFit: "cover" as const };
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.mybucketlist.travel"),
@@ -49,6 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Footer signedIn={!!user} />
         <FeedbackButton signedIn={!!user} />
         <Analytics />
+        <NativeShell />
       </body>
     </html>
   );

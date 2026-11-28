@@ -496,7 +496,7 @@ export function Explorer({ initialIds, defaultTier, defaultCurrency, signedIn = 
             initial={{ y: 120 }}
             animate={{ y: 0 }}
             exit={{ y: 120 }}
-            className="fixed inset-x-0 bottom-[60px] z-40 border-t border-line bg-white/95 shadow-[0_-8px_24px_rgba(11,58,126,0.1)] backdrop-blur md:bottom-0"
+            className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] z-40 border-t border-line bg-white/95 shadow-[0_-8px_24px_rgba(11,58,126,0.1)] backdrop-blur md:bottom-0"
           >
             {/* phones: one slim line; tap ▲ for everything */}
             <div className="mx-auto max-w-6xl px-4 py-2 md:hidden">

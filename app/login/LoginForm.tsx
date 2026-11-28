@@ -14,7 +14,10 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const notice = params.get("reset") === "1" ? "✅ Password updated. Log in with your new password." : "";
+  const notice =
+    params.get("reset") === "1" ? "✅ Password updated. Log in with your new password."
+    : params.get("deleted") === "1" ? "Your account and all its data have been deleted. Safe travels 👋"
+    : "";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

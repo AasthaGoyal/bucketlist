@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { isNativeApp, isShareCancel, nativeShareFile } from "@/lib/native";
 
 type Format = "story" | "square";
 const FORMATS: { id: Format; label: string; hint: string }[] = [
@@ -16,12 +17,19 @@ export function PassportShare({ visitedCount }: { visitedCount: number }) {
   const [busy, setBusy] = useState(false);
   const [canShareFiles, setCanShareFiles] = useState(false);
   const [note, setNote] = useState("");
+  // inside the phone app the native share sheet does both sharing and "Save image"
+  const [inApp, setInApp] = useState(false);
 
   // the image changes when stamps change, so each opening gets a fresh one
   const [version, setVersion] = useState(0);
   const src = `/api/passport?format=${format}&v=${version}`;
 
   useEffect(() => {
+    if (isNativeApp()) {
+      setInApp(true);
+      setCanShareFiles(true);
+      return;
+    }
     try {
       const probe = new File([new Blob()], "x.png", { type: "image/png" });
       setCanShareFiles(typeof navigator.canShare === "function" && navigator.canShare({ files: [probe] }));
@@ -57,9 +65,11 @@ export function PassportShare({ visitedCount }: { visitedCount: number }) {
     setNote("");
     try {
       const file = await getFile();
-      await navigator.share({ files: [file], text: "My travel passport 🌍 Plan yours free at mybucketlist.travel" });
+      const text = "My travel passport 🌍 Plan yours free at mybucketlist.travel";
+      if (inApp) await nativeShareFile(file, text);
+      else await navigator.share({ files: [file], text });
     } catch (e) {
-      if ((e as Error).name !== "AbortError") setNote("Sharing didn't work here. Use Download instead.");
+      if (!isShareCancel(e)) setNote(inApp ? "Sharing didn't work. Please try again." : "Sharing didn't work here. Use Download instead.");
     }
     setBusy(false);
   }
@@ -143,12 +153,14 @@ export function PassportShare({ visitedCount }: { visitedCount: number }) {
             <div className="flex gap-2">
               {canShareFiles && (
                 <button type="button" className="btn-cta flex-1" onClick={share} disabled={busy || !loaded}>
-                  {busy ? "One moment…" : "📤 Share"}
+                  {busy ? "One moment…" : inApp ? "📤 Share or save" : "📤 Share"}
                 </button>
               )}
-              <button type="button" className={canShareFiles ? "btn-ghost flex-1" : "btn-cta flex-1"} onClick={download} disabled={busy || !loaded}>
-                ⬇️ Download
-              </button>
+              {!inApp && (
+                <button type="button" className={canShareFiles ? "btn-ghost flex-1" : "btn-cta flex-1"} onClick={download} disabled={busy || !loaded}>
+                  ⬇️ Download
+                </button>
+              )}
             </div>
             {note && <p className="text-center text-sm text-muted">{note}</p>}
           </div>

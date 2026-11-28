@@ -74,6 +74,19 @@ body {
   font-family: var(--font-body), system-ui, sans-serif;
   /* full-width sections (e.g. the At a glance map) must never cause sideways scrolling */
   overflow-x: clip;
+  /* phone app / notched screens: keep content below the status bar */
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* a sky-coloured strip behind the phone's status bar (zero height in normal browsers) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top, 0px);
+  background: #74c3fb;
+  z-index: 70;
+  pointer-events: none;
 }
 
 @utility btn {

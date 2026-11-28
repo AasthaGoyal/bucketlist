@@ -55,7 +55,7 @@ export function FeedbackButton({ signedIn }: { signedIn: boolean }) {
     : signedIn ? "bottom-20 md:bottom-6" : "bottom-4 sm:bottom-6";
 
   return (
-    <div className={`fixed right-4 z-50 flex flex-col items-end gap-2 print:hidden sm:right-6 ${bottom}`}>
+    <div className={`fixed right-4 z-50 mb-[env(safe-area-inset-bottom,0px)] flex flex-col items-end gap-2 print:hidden sm:right-6 ${bottom}`}>
       {open && (
         <div className="card w-[min(20rem,calc(100vw-2rem))] p-4 shadow-xl" role="dialog" aria-label="Send feedback">
           {sent ? (

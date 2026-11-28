@@ -55,7 +55,7 @@ export function BookingModal({ tripId, open, onClose, onSave }: {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => { reset(); onClose(); }}>
+        <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 pb-[env(safe-area-inset-bottom,0px)] sm:items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => { reset(); onClose(); }}>
           <motion.div
             className="max-h-[90dvh] w-full max-w-lg overflow-auto rounded-t-3xl bg-surface p-6 sm:rounded-3xl"
             initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }}
