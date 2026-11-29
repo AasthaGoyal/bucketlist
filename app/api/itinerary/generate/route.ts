@@ -8,6 +8,7 @@ import type { BookingRow, ItineraryItemRow, TripRow, TripStopRow } from "@/lib/s
 import { journeyCard } from "@/lib/journey-card";
 import { toursNear } from "@/lib/viator";
 import { fitTours, pickTours, tourRow } from "@/lib/tour-picks";
+import { LIMIT_MESSAGES, claimUsage, placesCapHitToday } from "@/lib/usage";
 
 export const maxDuration = 300; // research + planning can take a while when the AI is slow
 
@@ -47,6 +48,10 @@ export async function POST(req: Request) {
     if (onlyDay != null && (onlyDay < placed.start || onlyDay > placed.end)) return jsonError("That day isn't part of this stop");
   }
   const single = stop && onlyDay != null;
+
+  // daily limits: a whole-trip build counts once however many stops it has; a one-day rebuild counts as a rebuild
+  const kind = single ? "rebuild" : "trip";
+  if (!(await claimUsage(supabase, kind, single ? undefined : tripId))) return jsonError(LIMIT_MESSAGES[kind], 429);
 
   if (!single) await supabase.from("trips").update({ status: "generating" }).eq("id", tripId);
 
@@ -108,6 +113,12 @@ export async function POST(req: Request) {
       toursP,
     ]);
     const aiMs = Date.now() - tAi;
+
+    // Today's Google cost cap reached and nothing cached for this place: say so instead of wiping the plan.
+    if (!itinerary.days.some((d) => d.activities.length) && placesCapHitToday()) {
+      if (!single) await supabase.from("trips").update({ status: existing?.length ? "ready" : "error" }).eq("id", tripId);
+      return jsonError("We've reached today's limit for checking places live, so we couldn't find fresh places here. Please try again tomorrow 🙏", 503);
+    }
 
     // Replace unlocked items in scope (one day / one stop / whole trip); locked ones always stay.
     let del = supabase.from("itinerary_items").delete().eq("trip_id", tripId).eq("locked", false);

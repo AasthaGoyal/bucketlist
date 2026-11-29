@@ -5,6 +5,7 @@ import { errorResponse, jsonError, loadProfile, requireUser } from "@/lib/api";
 import type { ItineraryItemRow, TripRow, TripStopRow } from "@/lib/schemas";
 import { toursNear } from "@/lib/viator";
 import { fitTours, reasonFor, tourRow } from "@/lib/tour-picks";
+import { LIMIT_MESSAGES, claimUsage } from "@/lib/usage";
 
 export const maxDuration = 60;
 
@@ -21,6 +22,7 @@ export async function POST(req: Request) {
   if (!item) return jsonError("Item not found", 404);
   const { data: trip } = await supabase.from("trips").select("*").eq("id", item.trip_id).single<TripRow>();
   if (!trip) return jsonError("Trip not found", 404);
+  if (!(await claimUsage(supabase, "rebuild"))) return jsonError(LIMIT_MESSAGES.rebuild, 429);
 
   try {
     const profile = await loadProfile(supabase, user.id);

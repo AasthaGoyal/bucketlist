@@ -282,6 +282,7 @@ function CountryPanel({
   const [q, setQ] = useState("");
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchNote, setSearchNote] = useState("");
   const img = usePhoto({ code: country.id, name: country.properties.name, width: 960 });
   const guide = countryByMapCode(country.id);
   const inspo = guide ? INSPO[guide.id] : null;
@@ -291,8 +292,9 @@ function CountryPanel({
     if (q.trim().length < 2) return;
     setSearching(true);
     const res = await fetch(`/api/places/search?q=${encodeURIComponent(`${q} ${country.properties.name}`)}`);
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     setResults(json.results ?? []);
+    setSearchNote(res.ok ? "" : json.error ?? "Search didn't work. Please try again.");
     setSearching(false);
   }
 
@@ -344,6 +346,7 @@ function CountryPanel({
           <input className="input py-2 text-sm" placeholder="e.g. Kyoto, Ha Long Bay…" value={q} onChange={(e) => setQ(e.target.value)} />
           <button className="btn-ghost px-3" disabled={searching}>{searching ? "…" : "🔎"}</button>
         </form>
+        {searchNote && <p className="mt-2 text-sm text-pin-ink">{searchNote}</p>}
         {results.length > 0 && (
           <ul className="mt-2 space-y-1 rounded-xl border border-line p-1">
             {results.map((r) => (

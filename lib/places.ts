@@ -6,7 +6,8 @@
  * reviews, is open for business, and has been reviewed recently.
  */
 
-import { cacheKey, cached } from "./places-cache";
+import { cacheKey, cached, db } from "./places-cache";
+import { PlacesCapReachedError, spendPlacesCall } from "./usage";
 
 const TEXT_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText";
 
@@ -112,14 +113,26 @@ export function toVetted(p: RawPlace): VettedPlace {
   };
 }
 
-/** Cached wrapper: repeat searches within 7 days come from the cache (see lib/places-cache.ts). */
+/**
+ * Cached wrapper: repeat searches within 30 days come from the cache (see lib/places-cache.ts).
+ * Once today's cost cap is reached (lib/usage.ts), only cached results are served: an older copy if we have one,
+ * otherwise no results for that search.
+ */
 export async function textSearch(query: string, maxResults = 10): Promise<RawPlace[]> {
-  return cached(cacheKey(query, maxResults), () => liveTextSearch(query, maxResults));
+  try {
+    return await cached(cacheKey(query, maxResults), () => liveTextSearch(query, maxResults), undefined, {
+      staleOn: (e) => e instanceof PlacesCapReachedError,
+    });
+  } catch (e) {
+    if (e instanceof PlacesCapReachedError) return [];
+    throw e;
+  }
 }
 
 async function liveTextSearch(query: string, maxResults: number): Promise<RawPlace[]> {
   const key = process.env.GOOGLE_PLACES_API_KEY;
   if (!key) throw new Error("GOOGLE_PLACES_API_KEY is not set");
+  await spendPlacesCall(await db()); // counts toward today's cap; throws when it's used up
 
   const res = await fetch(TEXT_SEARCH_URL, {
     method: "POST",

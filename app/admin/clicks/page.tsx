@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { PARTNERS, enabledPartnerIds } from "@/lib/affiliates";
+import { maxDailyPlacesCalls } from "@/lib/usage";
 
-export const metadata: Metadata = { title: "Partner clicks", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Clicks & usage", robots: { index: false, follow: false } };
 
 type Row = { partner: string; page: string; clicks_7d: number; clicks_30d: number };
 
@@ -14,6 +15,10 @@ export default async function ClicksPage() {
   const { data, error } = await supabase.rpc("affiliate_click_stats");
   if (error) notFound();
   const rows = (data ?? []) as Row[];
+  // Google Places usage (migration 011); empty if that migration isn't run yet
+  const { data: usage } = await supabase.rpc("usage_report");
+  const places = ((usage ?? []) as { day: string; kind: string; calls: number }[]).filter((u) => u.kind === "places");
+  const cap = maxDailyPlacesCalls();
 
   const byPartner = new Map<string, { d7: number; d30: number }>();
   for (const r of rows) {
@@ -27,10 +32,27 @@ export default async function ClicksPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
-      <h1 className="font-display text-4xl font-semibold text-brand">📈 Partner clicks</h1>
+      <h1 className="font-display text-4xl font-semibold text-brand">📈 Clicks & usage</h1>
       <p className="text-sm text-muted">
         Switched on: {enabled.length ? enabled.map(label).join(", ") : "none yet (add AFFILIATE_… variables in Vercel)"}
       </p>
+
+      <section className="card overflow-x-auto p-5">
+        <h2 className="font-display text-2xl font-semibold text-brand">🗺️ Google Places searches</h2>
+        <p className="mt-1 text-sm text-muted">Live searches per day (UTC). Daily cap: {cap}. Cached results don&apos;t count. Google gives 1,000 free a month, then about US$0.04 each.</p>
+        <table className="mt-3 w-full text-sm">
+          <thead className="text-left text-muted"><tr><th className="py-1">Day</th><th className="text-right">Searches</th></tr></thead>
+          <tbody>
+            {places.map((u) => (
+              <tr key={u.day} className="border-t border-line">
+                <td className="py-1.5">{u.day}</td>
+                <td className={u.calls >= cap ? "text-right font-semibold text-pin-ink" : "text-right"}>{Math.min(u.calls, cap)}{u.calls > cap ? " (cap reached)" : ""}</td>
+              </tr>
+            ))}
+            {places.length === 0 && <tr><td colSpan={2} className="py-3 text-muted">No live searches counted yet.</td></tr>}
+          </tbody>
+        </table>
+      </section>
 
       <section className="card overflow-x-auto p-5">
         <h2 className="font-display text-2xl font-semibold text-brand">By partner</h2>
