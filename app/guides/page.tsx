@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { allItineraryPages, itineraryPath } from "@/lib/guide/itineraries";
+import { CITY_COUNTRY_IDS, cityPath } from "@/lib/guide/cities";
 import { COUNTRIES } from "@/lib/guide/destinations";
 import { flag } from "@/lib/guide/search";
 import { inspoPhoto, INSPO } from "@/lib/inspiration";
@@ -52,6 +54,34 @@ export default function GuidesIndex() {
           </ul>
         </section>
       ))}
+
+      <section aria-labelledby="itins" className="space-y-4">
+        <h2 id="itins" className="font-display text-2xl font-bold text-brand">Ready-made itineraries</h2>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {COUNTRIES.filter((c) => allItineraryPages().some((t) => t.country.id === c.id)).map((c) => (
+            <li key={c.id} className="card flex flex-wrap items-center gap-x-3 gap-y-1 p-3">
+              <span className="font-semibold">{flag(c.iso2)} {c.name}</span>
+              {allItineraryPages().filter((t) => t.country.id === c.id).map((t) => (
+                <Link key={t.days} href={itineraryPath(c, t.days)} className="text-sm font-semibold text-brand underline underline-offset-4">{t.days} days</Link>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="cities" className="space-y-4">
+        <h2 id="cities" className="font-display text-2xl font-bold text-brand">City & region guides</h2>
+        <ul className="space-y-2">
+          {COUNTRIES.filter((c) => CITY_COUNTRY_IDS.includes(c.id)).map((c) => (
+            <li key={c.id} className="card flex flex-wrap items-center gap-x-3 gap-y-1 p-3">
+              <span className="font-semibold">{flag(c.iso2)} {c.name}</span>
+              {c.highlights.map((h) => (
+                <Link key={h.name} href={cityPath(c, h)} className="text-sm font-semibold text-brand underline underline-offset-4">{h.name}</Link>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

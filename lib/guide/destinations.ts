@@ -415,5 +415,11 @@ export const COUNTRIES: Country[] = [
       { name: "Milford Sound", days: 1, blurb: "Fiord cruise", lat: -44.641, lng: 167.897 },
       { name: "Rotorua", days: 2, blurb: "Geothermal parks & Māori culture", lat: -38.137, lng: 176.251 },
       { name: "Auckland", days: 2, blurb: "Harbour city & islands", lat: -36.848, lng: 174.763 },
+      // Added 2026-11-29 for the NZ region pages. Coordinates: Open-Meteo geocoding (Bay of Islands = Paihia).
+      // Suggested days are a first guess, flagged for Aastha to confirm.
+      { name: "Wellington", days: 2, blurb: "Capital city, Te Papa & the waterfront", lat: -41.287, lng: 174.776 },
+      { name: "Bay of Islands", days: 2, blurb: "Sailing, beaches & Waitangi Treaty Grounds", lat: -35.281, lng: 174.091, aliases: ["paihia", "russell"] },
+      { name: "Coromandel", days: 2, blurb: "Beaches & Cathedral Cove", lat: -36.761, lng: 175.496, aliases: ["cathedral cove", "hahei"] },
+      { name: "Abel Tasman", days: 2, blurb: "Coastal track & golden beaches", lat: -40.912, lng: 172.97, aliases: ["abel tasman national park"] },
     ] }),
 ];

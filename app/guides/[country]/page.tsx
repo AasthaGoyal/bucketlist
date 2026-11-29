@@ -4,12 +4,17 @@ import { notFound } from "next/navigation";
 import { COUNTRIES } from "@/lib/guide/destinations";
 import { flag } from "@/lib/guide/search";
 import { INSPO, inspoPhoto } from "@/lib/inspiration";
-import { MONTHS, bestLabel, monthKinds, type ClimateSummary } from "@/lib/climate";
+import { MONTHS, bestLabel } from "@/lib/climate";
 import {
-  SITE_URL, bestMonthsFor, climatePoint, guideFaqs, guideCountry, guideDescription, guideTitle, planHref, regionOf, relatedCountries,
-  scenicRoutesIn, suggestedRoute, timingSentence, usd,
+  SITE_URL, guideUpdated, bestMonthsFor, climatePoint, guideFaqs, guideCountry, guideDescription, guideTitle, planHref, regionOf, relatedCountries,
+  scenicRoutesIn, spareDays, suggestedRoute, timingSentence, usd,
 } from "@/lib/guide/guide-page";
 import { guideClimate } from "@/lib/guide/guide-climate";
+import { MonthStrip, TIERS } from "@/components/guide/GuideParts";
+import { PinButton } from "@/components/guide/PinButton";
+import { shareMetadata } from "@/lib/guide/share-card";
+import { itineraryLengths, itineraryPath } from "@/lib/guide/itineraries";
+import { cityPath, hasCityPages } from "@/lib/guide/cities";
 import { areaOf, enabledPartnerIds, pickPartner } from "@/lib/affiliates";
 import { AffiliateDisclosure, AffiliateLink } from "@/components/affiliate/AffiliateLink";
 
@@ -22,7 +27,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = guideCountry((await params).country);
   if (!c) return {};
   const climate = await guideClimate(c);
-  const photo = inspoPhoto(c.id, 1280);
   const title = guideTitle(c);
   const description = guideDescription(c, climate);
   const url = `/guides/${c.id}`;
@@ -30,47 +34,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { absolute: title },
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: "article", siteName: "Bucketlist", images: photo ? [{ url: photo.url, width: 1280, alt: `${c.name}` }] : [] },
-    twitter: { card: "summary_large_image", title, description, images: photo ? [photo.url] : [] },
+    ...shareMetadata(url, title, description, guideUpdated(c.id)),
   };
-}
-
-const TIERS = [
-  { name: "Backpacker", emoji: "🎒", what: "hostels, street food, public transport" },
-  { name: "Comfortable", emoji: "🧳", what: "3★ hotels, sit-down meals, a few paid sights" },
-  { name: "Luxury", emoji: "💎", what: "boutique hotels, fine dining, private tours" },
-];
-
-function MonthStrip({ climate, best, busy }: { climate: ClimateSummary | null; best: number[]; busy: number[] }) {
-  const kinds = climate ? monthKinds(climate) : null;
-  return (
-    <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-12">
-      {MONTHS.map((m, i) => {
-        const n = climate?.normals[i];
-        const isBest = best.includes(i);
-        const isValue = kinds?.[i].weather === "shoulder";
-        const isBusy = busy.includes(i);
-        return (
-          <div
-            key={m}
-            className={`rounded-xl p-2 text-center ring-1 ${isBest ? "bg-leaf-tint ring-leaf/40" : isValue ? "bg-sun-tint ring-sun/50" : "bg-surface ring-line"}`}
-          >
-            <p className="text-sm font-bold">{m}</p>
-            {n && (
-              <>
-                <p className="text-xs text-ink">{Math.round(n.high)}° / {Math.round(n.low)}°</p>
-                <p className="text-[11px] text-muted">💧 {Math.round(n.rainMm)} mm</p>
-              </>
-            )}
-            <p className="mt-1 text-[11px] font-semibold">
-              {isBest ? <span className="text-sea">Best</span> : isValue ? <span className="text-ink">Value</span> : null}
-              {isBusy && <span className="block text-pin-ink">Busy</span>}
-            </p>
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 export default async function GuidePage({ params }: Props) {
@@ -157,7 +122,10 @@ export default async function GuidePage({ params }: Props) {
             <span className="rounded-full bg-leaf-tint px-3 py-1 text-sea">💵 From {usd(c.dailyUsd[0])}/day</span>
             {best.length > 0 && <span className="rounded-full bg-surface-2 px-3 py-1 text-brand">☀️ Best {bestLabel(best)}</span>}
           </div>
-          <Link href={planHref(c)} className="btn-cta mt-2 inline-flex px-6 py-3">Plan this trip →</Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={planHref(c)} className="btn-cta mt-2 inline-flex px-6 py-3">Plan this trip →</Link>
+            <PinButton pagePath={`/guides/${c.id}`} description={guideDescription(c, climate)} />
+          </div>
         </div>
       </header>
 
@@ -197,6 +165,11 @@ export default async function GuidePage({ params }: Props) {
               {i < route.length - 1 && <span aria-hidden className="text-muted">→</span>}
             </li>
           ))}
+          {spareDays(c) > 0 && (
+            <li className="rounded-full bg-sun-tint px-3 py-1.5 text-sm font-semibold ring-1 ring-sun/50">
+              + {spareDays(c)} spare {spareDays(c) === 1 ? "day" : "days"} <span className="font-normal text-muted">to slow down or add more places</span>
+            </li>
+          )}
         </ol>
         {hotel && (
           <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
@@ -206,6 +179,16 @@ export default async function GuidePage({ params }: Props) {
               </li>
             ))}
           </ul>
+        )}
+        {itineraryLengths(c).length > 0 && (
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-muted">Ready-made routes:</span>
+            {itineraryLengths(c).map((d) => (
+              <Link key={d} href={itineraryPath(c, d)} className="inline-flex rounded-full bg-sun-tint px-3 py-1 text-sm font-semibold text-brand ring-1 ring-sun/50 hover:brightness-105">
+                🗺️ {c.name} in {d} days
+              </Link>
+            ))}
+          </p>
         )}
         {firstLinks === "days" && <AffiliateDisclosure />}
       </section>
@@ -247,7 +230,14 @@ export default async function GuidePage({ params }: Props) {
         <ul className="grid gap-3 sm:grid-cols-2">
           {c.highlights.map((h) => (
             <li key={h.name} className="card p-4">
-              <p className="font-semibold">📍 {h.name}</p>
+              <p className="font-semibold">
+                📍{" "}
+                {hasCityPages(c) ? (
+                  <Link href={cityPath(c, h)} className="underline decoration-brand/30 underline-offset-4 hover:decoration-brand">{h.name}</Link>
+                ) : (
+                  h.name
+                )}
+              </p>
               <p className="text-sm text-muted">{h.blurb}</p>
               <p className="mt-1 text-xs text-muted">Suggested: {h.days} {h.days === 1 ? "day" : "days"}</p>
               {(() => {

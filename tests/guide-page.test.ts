@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COUNTRIES } from "@/lib/guide/destinations";
 import {
-  countriesByRegion, guideCountry, guideDescription, guideTitle, planHref, relatedCountries, suggestedRoute, timingSentence,
+  countriesByRegion, guideCountry, guideDescription, guideTitle, planHref, relatedCountries, spareDays, suggestedRoute, timingSentence,
 } from "@/lib/guide/guide-page";
 import { safeNext, withNext } from "@/lib/auth-validation";
 import { SEO_DESC_MAX, SEO_DESC_MIN, SEO_TITLE_MAX } from "@/lib/guide/guide-page";
@@ -30,7 +30,9 @@ describe("guide pages", () => {
   it("the suggested route starts at the gateway and fills the ideal days exactly", () => {
     for (const c of COUNTRIES) {
       const route = suggestedRoute(c);
-      expect(route.reduce((s, r) => s + r.days, 0)).toBe(c.days.ideal);
+      expect(route.reduce((s, r) => s + r.days, 0) + spareDays(c)).toBe(c.days.ideal);
+      // every stop shows the same days as the "Top places" list (never inflated)
+      for (const r of route) expect(r.days, `${c.id} ${r.name}`).toBeLessThanOrEqual(c.highlights.find((h) => h.name === r.name)!.days);
       if (c.gateway && route.length) expect(route[0].name).toBe(c.gateway);
     }
   });

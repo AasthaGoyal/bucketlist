@@ -1,0 +1,203 @@
+/**
+ * Itinerary pages (/guides/[country]/[n]-day-itinerary): pure helpers, unit-tested.
+ * Everything comes from our own data: guide places + suggested days (destinations.ts), daily budgets,
+ * travel-time estimates between places (transport.ts) and best months (climate, else INSPO).
+ * Nothing here is invented: travel times and costs are the planner's estimates and are labelled as such.
+ */
+import { COUNTRIES, type Country, type Highlight, type Tiers } from "./destinations";
+import { km, orderRoute } from "../route";
+import { chosenOption, legBetween, type LegOption } from "../transport";
+import { bestLabel, type ClimateSummary } from "../climate";
+import { SEO_DESC_MAX, SEO_TITLE_MAX, bestMonthsFor, relatedCountries, usd, type Faq } from "./guide-page";
+
+/** The 10 most-searched countries get itinerary pages (from the brief). */
+export const ITINERARY_COUNTRY_IDS = ["japan", "italy", "thailand", "france", "spain", "greece", "switzerland", "vietnam", "portugal", "new-zealand"];
+
+/** Trip lengths people search for. Each country gets the (up to) 3 that fit its range, closest to its ideal. */
+const SEARCHED_LENGTHS = [3, 5, 7, 10, 14, 21];
+
+export function hasItineraries(c: Country) {
+  return ITINERARY_COUNTRY_IDS.includes(c.id);
+}
+
+export function itineraryLengths(c: Country): number[] {
+  if (!hasItineraries(c)) return [];
+  return SEARCHED_LENGTHS.filter((n) => n >= c.days.min && n <= c.days.max)
+    .sort((a, b) => Math.abs(a - c.days.ideal) - Math.abs(b - c.days.ideal) || a - b)
+    .slice(0, 3)
+    .sort((a, b) => a - b);
+}
+
+export const itinerarySlug = (n: number) => `${n}-day-itinerary`;
+export const itineraryPath = (c: Country, n: number) => `/guides/${c.id}/${itinerarySlug(n)}`;
+
+export function parseItinerarySlug(c: Country, slug: string): number | null {
+  const m = slug.match(/^(\d{1,2})-day-itinerary$/);
+  const n = m ? Number(m[1]) : NaN;
+  return itineraryLengths(c).includes(n) ? n : null;
+}
+
+export type PlannedStop = {
+  place: Highlight;
+  days: number;
+  firstDay: number; // 1-based
+  lastDay: number;
+  /** how you get here from the previous stop (null for the first stop) */
+  arrival: (LegOption & { from: string }) | null;
+};
+
+export type ItineraryPlan = {
+  country: Country;
+  days: number;
+  stops: PlannedStop[];
+  /** per-person totals for [backpacker, comfortable, luxury], stays + food + activities + local transport */
+  totals: Tiers;
+  /** travel between cities, low–high estimate (not in totals) */
+  travelUsd: [number, number];
+  /** places from the guide that didn't fit */
+  skipped: Highlight[];
+};
+
+/**
+ * Which places fit in `n` days: the gateway first, then the guide's places in order (most important first),
+ * each for its suggested days; spare days go round-robin to the first stops. Then put in travel order.
+ */
+export function planItinerary(c: Country, n: number): ItineraryPlan {
+  const ordered = [...c.highlights].sort((a, b) => (a.name === c.gateway ? -1 : b.name === c.gateway ? 1 : 0));
+  const picked: { place: Highlight; days: number }[] = [];
+  let left = n;
+  for (const h of ordered) {
+    if (left <= 0) break;
+    if (h.days > left && picked.length) continue; // doesn't fit: try a shorter one
+    const d = Math.min(h.days, left);
+    picked.push({ place: h, days: d });
+    left -= d;
+  }
+  for (let i = 0; left > 0 && picked.length; i = (i + 1) % picked.length, left--) picked[i].days += 1;
+
+  const gateway = picked.find((p) => p.place.name === c.gateway)?.place ?? picked[0]?.place;
+  const route = travelOrder(picked, gateway);
+
+  let day = 1;
+  const stops: PlannedStop[] = route.map((p, i) => {
+    const prev = route[i - 1];
+    const arrival = prev
+      ? (() => {
+          const leg = legBetween(
+            { name: prev.place.name, lat: prev.place.lat, lng: prev.place.lng, iso2: c.iso2 },
+            { name: p.place.name, lat: p.place.lat, lng: p.place.lng, iso2: c.iso2 },
+          );
+          return { ...chosenOption(leg), from: prev.place.name };
+        })()
+      : null;
+    const s = { place: p.place, days: p.days, firstDay: day, lastDay: day + p.days - 1, arrival };
+    day += p.days;
+    return s;
+  });
+
+  const totals = [0, 1, 2].map((t) => stops.reduce((sum, s) => sum + (s.place.dailyUsd ?? c.dailyUsd)[t] * s.days, 0)) as Tiers;
+  const travelUsd = stops.reduce<[number, number]>((r, s) => (s.arrival ? [r[0] + s.arrival.costUsd[0], r[1] + s.arrival.costUsd[1]] : r), [0, 0]);
+  const skipped = c.highlights.filter((h) => !stops.some((s) => s.place.name === h.name));
+  return { country: c, days: n, stops, totals, travelUsd, skipped };
+}
+
+/** A 1-day place this close to a bigger stop is visited from it (Sintra from Lisbon, Milford Sound from Queenstown). */
+export const DAY_TRIP_KM = 90;
+
+/**
+ * Travel order: the bigger stops by shortest path from the gateway, then each short side trip right after
+ * the first base it's close to, so the route never doubles back for a one-day place.
+ */
+function travelOrder(picked: { place: Highlight; days: number }[], gateway: Highlight | undefined) {
+  const isBase = (p: { place: Highlight; days: number }) => p.days > 1 || p.place.name === gateway?.name;
+  const near = (a: Highlight, b: Highlight) => km(a, b) <= DAY_TRIP_KM;
+  const sideTrips = picked.filter((p) => !isBase(p) && picked.some((b) => b !== p && isBase(b) && near(p.place, b.place)));
+  const bases = picked.filter((p) => !sideTrips.includes(p));
+  const ordered = orderRoute(bases.map((p) => ({ ...p, lat: p.place.lat, lng: p.place.lng })), gateway ? { lat: gateway.lat, lng: gateway.lng } : null);
+  const out: typeof ordered = [];
+  const placed = new Set<string>();
+  for (const b of ordered) {
+    out.push(b);
+    for (const s of sideTrips) {
+      if (!placed.has(s.place.name) && near(s.place, b.place)) {
+        out.push({ ...s, lat: s.place.lat, lng: s.place.lng });
+        placed.add(s.place.name);
+      }
+    }
+  }
+  return out;
+}
+
+const listNames = (names: string[]) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/** The page-specific part of the intro: what this length covers and what longer/shorter trips change. */
+export function routeSentence(plan: ItineraryPlan): string {
+  const names = plan.stops.map((s) => s.place.name);
+  const base = `In ${plan.days} days this route covers ${listNames(names)}`;
+  if (plan.skipped.length) return `${base}. With more time you could add ${listNames(plan.skipped.slice(0, 3).map((h) => h.name))}.`;
+  return `${base}: every top place in our ${plan.country.name} guide, at an easier pace.`;
+}
+
+export function itineraryTitle(c: Country, n: number) {
+  const options = [
+    `${c.name} ${n}-day itinerary: route, costs & best time`,
+    `${c.name} ${n}-day itinerary: route & costs`,
+    `${c.name} in ${n} days: itinerary`,
+  ];
+  return options.find((t) => t.length <= SEO_TITLE_MAX) ?? options.at(-1)!;
+}
+
+export function itineraryDescription(plan: ItineraryPlan, climate: Pick<ClimateSummary, "best"> | null) {
+  const c = plan.country;
+  const best = bestMonthsFor(c, climate);
+  const head = `${plan.days} days in ${c.name}`;
+  const cost = `from ${usd(plan.totals[0])} per person`;
+  const when = best.length ? `best ${bestLabel(best)}` : null;
+  for (const k of [plan.stops.length, 4, 3, 2]) {
+    const names = plan.stops.slice(0, k).map((s) => s.place.name).join(", ");
+    for (const tail of ["Day-by-day route, travel times and three budget levels.", "Day-by-day route and budgets.", "Day-by-day route."]) {
+      const d = `${head}: ${names}. ${[cost, when].filter(Boolean).join(", ")}. ${tail}`;
+      if (d.length <= SEO_DESC_MAX) return d;
+    }
+  }
+  return `${head}, ${cost}. Day-by-day route.`;
+}
+
+/** Real questions, answered from the same data as the page (also used as FAQPage structured data). */
+export function itineraryFaqs(plan: ItineraryPlan, climate: Pick<ClimateSummary, "best" | "shoulder"> | null): Faq[] {
+  const c = plan.country;
+  const n = plan.days;
+  const best = bestMonthsFor(c, climate);
+  const enough =
+    n < c.days.ideal
+      ? `Yes for a first taste: ${n} days covers ${listNames(plan.stops.map((s) => s.place.name))}. We suggest ${c.days.ideal} days for a relaxed first trip.`
+      : n === c.days.ideal
+        ? `Yes: ${n} days is our suggested length for a relaxed first trip to ${c.name}.`
+        : `Yes, it's more than our suggested ${c.days.ideal} days, so you can slow down and add more places.`;
+  const faqs: Faq[] = [
+    { q: `Is ${n} days enough for ${c.name}?`, a: enough },
+    {
+      q: `How much does a ${n}-day trip to ${c.name} cost?`,
+      a: `About ${usd(plan.totals[0])} per person on a backpacker budget, ${usd(plan.totals[1])} comfortable and ${usd(plan.totals[2])} luxury, plus about ${usd(plan.travelUsd[0])}–${usd(plan.travelUsd[1])} for travel between places. Flights to ${c.name} aren't included. These are estimates.`,
+    },
+  ];
+  if (best.length) faqs.push({ q: `When is the best time for this ${c.name} itinerary?`, a: `${bestLabel(best)} has the most comfortable weather${c.busy.length ? `; ${bestLabel(c.busy)} is the busiest time, so book ahead then` : ""}.` });
+  return faqs;
+}
+
+/** "Similar trips": other lengths for this country, then the same length nearby. */
+export function similarTrips(c: Country, n: number): { country: Country; days: number }[] {
+  const same = itineraryLengths(c).filter((d) => d !== n).map((d) => ({ country: c, days: d }));
+  const nearby = relatedCountries(c, 6)
+    .filter(hasItineraries)
+    .map((x) => {
+      const lengths = itineraryLengths(x);
+      const d = lengths.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a), lengths[0]);
+      return { country: x, days: d };
+    });
+  return [...same, ...nearby].slice(0, 5);
+}
+
+export function allItineraryPages(): { country: Country; days: number }[] {
+  return COUNTRIES.filter(hasItineraries).flatMap((c) => itineraryLengths(c).map((days) => ({ country: c, days })));
+}

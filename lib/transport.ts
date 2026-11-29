@@ -51,6 +51,19 @@ function isIsland(p: LegPlace) {
 
 const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
 
+/** New Zealand's two main islands (Cook Strait between them): South = west/south of Cook Strait. */
+export function nzIsland(p: Pick<LegPlace, "iso2" | "lat" | "lng">): "north" | "south" | null {
+  if (p.iso2 !== "NZ") return null;
+  return p.lat < -40.4 && p.lng < 174.45 ? "south" : "north";
+}
+
+/** Driving between NZ's islands isn't possible: Cook Strait needs a ferry (about 3.5 h crossing) or a flight. */
+function crossesCookStrait(from: LegPlace, to: LegPlace) {
+  const a = nzIsland(from);
+  const b = nzIsland(to);
+  return !!a && !!b && a !== b;
+}
+
 // ───────────── scenic routes ─────────────
 
 const MATCH_KM = 30;
@@ -122,6 +135,17 @@ export function everydayOptions(from: LegPlace, to: LegPlace): LegOption[] {
   const sameRailWorld = (STRONG_RAIL.has(from.iso2) && STRONG_RAIL.has(to.iso2) && (from.iso2 === to.iso2 || (EUROPE_RAIL.has(from.iso2) && EUROPE_RAIL.has(to.iso2))));
   const opts: LegOption[] = [];
   const base = { changes: null, live: false };
+
+  if (crossesCookStrait(from, to)) {
+    // Interislander / Bluebridge: about 3.5 h Wellington–Picton, plus the drive either side (estimate)
+    const drive = Math.max(0, d - 90);
+    opts.push({ ...base, id: "ferry", kind: "ferry", emoji: "⛴️", title: "Cook Strait ferry + drive", durationMin: Math.round(210 + 30 + ((drive * 1.3) / SPEED.bus) * 60),
+      costUsd: [round5(60 + 0.06 * drive), round5(150 + 0.14 * drive)], links: [{ label: "Interislander", url: "https://www.interislander.co.nz/" }, rome2rio(from, to)] });
+    const dur = Math.round(150 + (Math.max(d, 150) / SPEED.flight) * 60);
+    opts.push({ ...base, id: "flight", kind: "flight", emoji: "✈️", title: "Flight", durationMin: dur,
+      costUsd: [round5(50 + 0.06 * d), round5(130 + 0.12 * d)], links: [{ label: "Search flights", url: `https://www.google.com/travel/flights?q=${encodeURIComponent(`flights from ${from.name} to ${to.name}`)}` }, rome2rio(from, to)] });
+    return opts.sort((a, b) => a.durationMin - b.durationMin);
+  }
 
   if ((isIsland(from) || isIsland(to)) && d < 450) {
     const dur = Math.round(30 + ((d * 1.2) / SPEED.ferry) * 60);

@@ -61,6 +61,17 @@ function checkIndexable(url: string, page: Page): string[] {
 
   if (metaContent(html, "robots").some((r) => /noindex/i.test(r))) fails.push("has noindex");
 
+  const ogImage = [...head(html).matchAll(/<meta\s[^>]*property="og:image"[^>]*>/gi)].map((m) => decode(m[0].match(/content="([^"]*)"/i)?.[1] ?? ""));
+  if (!ogImage.length) fails.push("no og:image");
+  if (/\/guides\/[^/]+/.test(url)) {
+    // guide, itinerary and city pages: a 1200×630 card and Pinterest rich-pin tags
+    if (!ogImage.some((u) => u.includes("/pins/og/"))) fails.push(`og:image isn't the 1200×630 card: ${ogImage[0] ?? "none"}`);
+    if (!/property="og:image:width" content="1200"/.test(head(html))) fails.push("og:image width isn't 1200");
+    if (!/name="pinterest-rich-pin" content="true"/.test(head(html))) fails.push("no pinterest-rich-pin meta");
+    if (!/property="article:modified_time"/.test(head(html))) fails.push("no article:modified_time");
+    if (!html.includes("pinterest.com/pin/create/button/")) fails.push("no Save to Pinterest button");
+  }
+
   const title = decode(head(html).match(/<title>([^<]*)<\/title>/i)?.[1] ?? "");
   if (!title) fails.push("no <title>");
   else if (title.length > 60) fails.push(`title ${title.length} chars: "${title}"`);
@@ -121,6 +132,19 @@ async function main() {
       ["/guides/turkiye", (p) => (p.status === 308 && p.location?.endsWith("/guides/turkey") ? null : `should 308 to /guides/turkey, got ${p.status} ${p.location ?? ""}`)],
       ["/trips", (p) => (p.status === 307 && p.location?.includes("/login?next=%2Ftrips") ? null : `should redirect to login, got ${p.status} ${p.location ?? ""}`)],
     ];
+    // share images render for a sample of each page type (rendering all ~200 would take minutes)
+    for (const path of ["japan", "new-zealand", "japan/10-day-itinerary", "italy/7-day-itinerary", "new-zealand/queenstown", "italy/florence"]) {
+      for (const [format, w, h] of [["pin", 1000, 1500], ["og", 1200, 630]] as const) {
+        const res = await fetch(`${base}/pins/${format}/${path}.png`);
+        const buf = Buffer.from(await res.arrayBuffer());
+        const width = buf.length > 24 ? buf.readUInt32BE(16) : 0;
+        const height = buf.length > 24 ? buf.readUInt32BE(20) : 0;
+        if (res.status !== 200 || !res.headers.get("content-type")?.includes("image/png") || width !== w || height !== h)
+          failures.push([`/pins/${format}/${path}.png`, [`status ${res.status}, ${res.headers.get("content-type")}, ${width}×${height} (want ${w}×${h})`]]);
+      }
+    }
+    if ((await fetch(`${base}/pins/pin/narnia.png`)).status !== 404) failures.push(["/pins/pin/narnia.png", ["should 404"]]);
+
     for (const [path, check] of spot) {
       const problem = check(await get(base, path));
       if (problem) failures.push([path, [problem]]);

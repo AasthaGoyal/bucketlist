@@ -17,7 +17,9 @@ export const CONTENT_UPDATED = {
   guides: "2026-11-27", // default for every /guides/[country] page and the /guides index
   home: "2026-11-27",
   explore: "2026-11-27",
-  legal: "2026-11-27", // /terms and /privacy
+  legal: "2026-11-29", // /terms and /privacy
+  itineraries: "2026-11-29", // /guides/[country]/[n]-day-itinerary
+  cities: "2026-11-29", // /guides/[country]/[city]
 } as const;
 /** Per-country overrides when only one guide changed, e.g. { japan: "2026-12-05" }. */
 export const GUIDE_UPDATED: Record<string, string> = {};
@@ -84,7 +86,11 @@ export function timingSentence(c: Country, climate: Pick<ClimateSummary, "best" 
   return parts.join(" ");
 }
 
-/** The suggested route for the ideal number of days: top places in order, until the days run out. */
+/**
+ * The suggested route for the ideal number of days: top places in order, each for its own suggested days,
+ * until the days run out. Days left over are NOT piled onto one stop (that made Rio show 8 days on the
+ * Brazil guide while "Top places" said 4); see spareDays().
+ */
 export function suggestedRoute(c: Country) {
   const route: { name: string; days: number }[] = [];
   let left = c.days.ideal;
@@ -96,8 +102,12 @@ export function suggestedRoute(c: Country) {
     route.push({ name: h.name, days: d });
     left -= d;
   }
-  if (left > 0 && route.length) route[0].days += left; // spare days go to the first stop
   return route;
+}
+
+/** Ideal days not covered by the guide's places: free days to slow down or add places. */
+export function spareDays(c: Country) {
+  return Math.max(0, c.days.ideal - suggestedRoute(c).reduce((s, r) => s + r.days, 0));
 }
 
 export function scenicRoutesIn(c: Country) {
