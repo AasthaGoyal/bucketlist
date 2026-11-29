@@ -86,3 +86,41 @@ describe("stop dates", () => {
     expect(stopDates(null, 0, 2)).toEqual({ checkIn: null, checkOut: null });
   });
 });
+
+describe("Travelpayouts links", () => {
+  const TP = {
+    AFFILIATE_KLOOK_URL: "https://tp.media/r?campaign_id=137&marker=813212&p=4110&trs=608005&u=https%3A%2F%2Fwww.klook.com%2Fen-US%2Fsearch%2Fresult%2F%3Fquery%3D{query:twice}",
+    AFFILIATE_AIRALO_URL: "https://tp.media/r?campaign_id=541&marker=813212&p=8310&trs=608005&u=https%3A%2F%2Fwww.airalo.com%2F{airaloSlug:twice}-esim",
+    AFFILIATE_TIQETS_URL: "https://tp.media/r?campaign_id=89&marker=813212&p=2074&trs=608005&u={tiqetsUrl}",
+  };
+  const on = enabledPartnerIds(TP);
+  const target = (url: string | null) => new URL(url!).searchParams.get("u");
+
+  it("Klook: the brand page decodes to a search for the city, even with spaces and accents", () => {
+    expect(target(affiliateUrl("klook", { city: "Kyoto" }, TP))).toBe("https://www.klook.com/en-US/search/result/?query=Kyoto");
+    const u = new URL(target(affiliateUrl("klook", { city: "Ha Long Bay" }, TP))!);
+    expect(u.searchParams.get("query")).toBe("Ha Long Bay");
+  });
+  it("Airalo: only countries with a checked page", () => {
+    expect(target(affiliateUrl("airalo", { country: "Japan" }, TP))).toBe("https://www.airalo.com/japan-esim");
+    expect(target(affiliateUrl("airalo", { country: "United Kingdom" }, TP))).toBe("https://www.airalo.com/united-kingdom-esim");
+    expect(target(affiliateUrl("airalo", { country: "Czechia" }, TP))).toBe("https://www.airalo.com/czech-republic-esim");
+    expect(affiliateUrl("airalo", { country: "Narnia" }, TP)).toBeNull();
+    expect(pickPartner("esim", "other", on, { country: "Narnia" })).toBeNull();
+  });
+  it("Tiqets: only cities on Tiqets' own list", () => {
+    expect(target(affiliateUrl("tiqets", { city: "Rome" }, TP))).toBe("https://www.tiqets.com/en/rome-attractions-c71631/");
+    expect(target(affiliateUrl("tiqets", { city: "Paris" }, TP))).toBe("https://www.tiqets.com/en/things-to-do-in-paris-c66746/");
+    expect(target(affiliateUrl("tiqets", { city: "New York City" }, TP))).toBe("https://www.tiqets.com/en/new-york-attractions-c260932/");
+    expect(affiliateUrl("tiqets", { city: "Hallstatt" }, TP)).toBeNull();
+  });
+  it("tours: Tiqets in Europe where it has the city, Klook otherwise", () => {
+    expect(pickPartner("tours", "europe", on, { city: "Rome" })?.id).toBe("tiqets");
+    expect(pickPartner("tours", "europe", on, { city: "Hallstatt" })?.id).toBe("klook");
+    expect(pickPartner("tours", "japan", on, { city: "Kyoto" })?.id).toBe("klook");
+    expect(pickPartner("tours", "other", on, { city: "Queenstown" })?.id).toBe("tiqets");
+  });
+  it("pending partners stay off without a link", () => {
+    for (const id of ["getyourguide", "booking", "agoda", "tripcom", "omio", "12go", "hostelworld", "discovercars"]) expect(on).not.toContain(id);
+  });
+});

@@ -119,12 +119,14 @@ export default async function GuidePage({ params }: Props) {
   const enabled = enabledPartnerIds();
   const area = areaOf(c.iso2);
   const hotel = pickPartner("hotel", area, enabled);
-  const tours = pickPartner("tours", area, enabled);
+  // tours are picked per place: some partners (Tiqets) only have pages for certain cities
+  const toursFor = (city: string) => pickPartner("tours", area, enabled, { city, country: c.name });
+  const anyTours = c.highlights.some((h) => toursFor(h.name));
   const tickets = pickPartner("transport", area, enabled);
-  const esim = pickPartner("esim", area, enabled);
+  const esim = pickPartner("esim", area, enabled, { country: c.name });
   const insurance = pickPartner("insurance", area, enabled);
   // the disclosure goes once, under the first section that shows a partner link (sections in page order)
-  const firstLinks = hotel ? "days" : esim || insurance ? "cost" : tours ? "places" : tickets && trains.length ? "trains" : null;
+  const firstLinks = hotel ? "days" : esim || insurance ? "cost" : anyTours ? "places" : tickets && trains.length ? "trains" : null;
 
   return (
     <article className="mx-auto max-w-4xl space-y-10">
@@ -248,11 +250,14 @@ export default async function GuidePage({ params }: Props) {
               <p className="font-semibold">📍 {h.name}</p>
               <p className="text-sm text-muted">{h.blurb}</p>
               <p className="mt-1 text-xs text-muted">Suggested: {h.days} {h.days === 1 ? "day" : "days"}</p>
-              {tours && (
-                <p className="mt-2">
-                  <AffiliateLink partner={tours.id} ctx={{ city: h.name, country: c.name }} page={page}>🎟️ Find tours in {h.name}</AffiliateLink>
-                </p>
-              )}
+              {(() => {
+                const tours = toursFor(h.name);
+                return tours ? (
+                  <p className="mt-2">
+                    <AffiliateLink partner={tours.id} ctx={{ city: h.name, country: c.name }} page={page}>🎟️ Find tours in {h.name}</AffiliateLink>
+                  </p>
+                ) : null;
+              })()}
             </li>
           ))}
         </ul>

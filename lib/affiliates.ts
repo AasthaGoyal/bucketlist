@@ -4,6 +4,9 @@
  * Each partner is switched on by ONE environment variable holding its deep-link template, e.g.
  *   AFFILIATE_BOOKING_URL = https://www.booking.com/searchresults.html?ss={city}&checkin={checkIn}&checkout={checkOut}&aid=1234567
  * Placeholders (all URL-encoded for you): {city} {country} {query} {checkIn} {checkOut} {from} {to}
+ *   plus looked-up ones: {tiqetsUrl} (the city's Tiqets page) and {airaloSlug} (the country's Airalo eSIM page).
+ * Inside an already-encoded `u=` parameter (Travelpayouts links) add ":twice", e.g. {query:twice}, so the value
+ * survives the extra decoding.
  * Paste whatever link format the program (or Travelpayouts) gives you and swap the search words for placeholders.
  * No variable → that partner's links never render (no broken links, no placeholders on the live site).
  *
@@ -11,7 +14,11 @@
  * logs the click (no personal data) and redirects.
  */
 
-export type PartnerKind = "hotel" | "tours" | "transport" | "esim" | "insurance";
+import TIQETS from "./affiliate-data/tiqets-cities.json";
+import AIRALO from "./affiliate-data/airalo-countries.json";
+import { COUNTRIES } from "./guide/destinations";
+
+export type PartnerKind = "hotel" | "tours" | "transport" | "esim" | "insurance" | "cars";
 export type Area = "asia" | "europe" | "japan" | "other";
 
 export type Partner = {
@@ -23,15 +30,41 @@ export type Partner = {
   strongIn: Area[];
   /** Only offered here (e.g. a Japan Rail Pass seller). Empty = everywhere. */
   onlyIn?: Area[];
+  /** Partners with a page per city/country: only offered where that page is known to exist. */
+  available?: (ctx: LinkContext) => boolean;
 };
+
+const slugify = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** The city's Tiqets page, from Tiqets' own city list (lib/affiliate-data/tiqets-cities.json), else null. */
+export function tiqetsUrl(city: string | null | undefined): string | null {
+  if (!city) return null;
+  const cities = TIQETS.cities as Record<string, string>;
+  const s = slugify(city.replace(/\(.*\)/, ""));
+  return cities[s] ?? cities[s.replace(/-city$/, "")] ?? null;
+}
+
+/** The country's Airalo eSIM page slug (checked to exist: lib/affiliate-data/airalo-countries.json), else null. */
+export function airaloSlug(country: string | null | undefined): string | null {
+  if (!country) return null;
+  const want = slugify(country);
+  const c = COUNTRIES.find((x) => x.id === want || slugify(x.name) === want || (x.aliases ?? []).some((a) => slugify(a) === want));
+  return c ? ((AIRALO.slugs as Record<string, string>)[c.id] ?? null) : null;
+}
 
 export const PARTNERS: Partner[] = [
   // hotels
   { id: "agoda", label: "Agoda", kind: "hotel", env: "AFFILIATE_AGODA_URL", strongIn: ["asia", "japan"] },
   { id: "booking", label: "Booking.com", kind: "hotel", env: "AFFILIATE_BOOKING_URL", strongIn: [] },
+  { id: "tripcom", label: "Trip.com", kind: "hotel", env: "AFFILIATE_TRIPCOM_URL", strongIn: ["asia", "japan"] },
+  { id: "hostelworld", label: "Hostelworld", kind: "hotel", env: "AFFILIATE_HOSTELWORLD_URL", strongIn: [] },
   // tours & activities
   { id: "klook", label: "Klook", kind: "tours", env: "AFFILIATE_KLOOK_URL", strongIn: ["asia", "japan"] },
   { id: "getyourguide", label: "GetYourGuide", kind: "tours", env: "AFFILIATE_GETYOURGUIDE_URL", strongIn: ["europe"] },
+  {
+    id: "tiqets", label: "Tiqets", kind: "tours", env: "AFFILIATE_TIQETS_URL", strongIn: ["europe", "other"],
+    available: (ctx) => !!tiqetsUrl(ctx.city),
+  },
   { id: "viator", label: "Viator", kind: "tours", env: "AFFILIATE_VIATOR_URL", strongIn: [] },
   // trains & transport
   { id: "jrpass", label: "Japan Rail Pass", kind: "transport", env: "AFFILIATE_JRPASS_URL", strongIn: ["japan"], onlyIn: ["japan"] },
@@ -39,9 +72,11 @@ export const PARTNERS: Partner[] = [
   { id: "trainline", label: "Trainline", kind: "transport", env: "AFFILIATE_TRAINLINE_URL", strongIn: ["europe"], onlyIn: ["europe"] },
   { id: "omio", label: "Omio", kind: "transport", env: "AFFILIATE_OMIO_URL", strongIn: ["europe"], onlyIn: ["europe"] },
   // before you go
-  { id: "airalo", label: "Airalo", kind: "esim", env: "AFFILIATE_AIRALO_URL", strongIn: [] },
+  { id: "airalo", label: "Airalo", kind: "esim", env: "AFFILIATE_AIRALO_URL", strongIn: [], available: (ctx) => !!airaloSlug(ctx.country) },
   { id: "safetywing", label: "SafetyWing", kind: "insurance", env: "AFFILIATE_SAFETYWING_URL", strongIn: [] },
   { id: "worldnomads", label: "World Nomads", kind: "insurance", env: "AFFILIATE_WORLDNOMADS_URL", strongIn: [] },
+  // car hire (slot only: no placement on the site yet)
+  { id: "discovercars", label: "DiscoverCars", kind: "cars", env: "AFFILIATE_DISCOVERCARS_URL", strongIn: [] },
 ];
 
 export const AFFILIATE_DISCLOSURE = "Some links earn us a small commission at no extra cost to you.";
@@ -92,8 +127,10 @@ export function partnerById(id: string): Partner | null {
  * The best enabled partner of a kind for an area: one that's strong there first, then the rest in list order.
  * Partners limited to other areas (a JR Pass outside Japan) are skipped.
  */
-export function pickPartner(kind: PartnerKind, area: Area, enabled: string[]): Partner | null {
-  const usable = PARTNERS.filter((p) => p.kind === kind && enabled.includes(p.id) && (!p.onlyIn || p.onlyIn.includes(area)));
+export function pickPartner(kind: PartnerKind, area: Area, enabled: string[], ctx: LinkContext = {}): Partner | null {
+  const usable = PARTNERS.filter(
+    (p) => p.kind === kind && enabled.includes(p.id) && (!p.onlyIn || p.onlyIn.includes(area)) && (!p.available || p.available(ctx)),
+  );
   return usable.find((p) => p.strongIn.includes(area)) ?? usable.find((p) => p.strongIn.length === 0) ?? usable[0] ?? null;
 }
 
@@ -107,15 +144,23 @@ export function fillTemplate(template: string, ctx: LinkContext): string {
     checkOut: ctx.checkOut ?? "",
     from: ctx.from ?? "",
     to: ctx.to ?? "",
+    tiqetsUrl: tiqetsUrl(ctx.city) ?? "",
+    airaloSlug: airaloSlug(ctx.country) ?? "",
   };
-  return template.trim().replace(/\{(\w+)\}/g, (_, k: string) => encodeURIComponent(values[k] ?? ""));
+  // {name} = encoded once; {name:twice} = encoded twice (for values inside an already-encoded u= link)
+  return template.trim().replace(/\{(\w+)(:twice)?\}/g, (_, k: string, twice?: string) => {
+    const once = encodeURIComponent(values[k] ?? "");
+    return twice ? encodeURIComponent(once) : once;
+  });
 }
 
 /** The real partner URL, or null when the partner is off. Server only. */
 export function affiliateUrl(partnerId: string, ctx: LinkContext, env: Env = process.env): string | null {
   const p = partnerById(partnerId);
   const template = p ? env[p.env] : undefined;
-  return p && isTemplate(template) ? fillTemplate(template, ctx) : null;
+  if (!p || !isTemplate(template)) return null;
+  if (p.available && !p.available(ctx)) return null; // no page for this city/country: never send people to a dead end
+  return fillTemplate(template, ctx);
 }
 
 /** Keys allowed through /api/out (short names keep links tidy). */

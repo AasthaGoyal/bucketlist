@@ -24,7 +24,7 @@ export function BookYourTrip({ trip, stops, enabled }: { trip: TripRow; stops: T
       const country = stop.country_name ?? undefined;
       const { checkIn, checkOut } = stopDates(trip.start_date, start, stop.days);
       const hotel = pickPartner("hotel", area, enabled);
-      const tours = pickPartner("tours", area, enabled);
+      const tours = pickPartner("tours", area, enabled, { city, country });
       const leg = stop.arrival && isBookableLeg(stop.arrival.option.kind) ? stop.arrival : null;
       const tickets = leg ? pickPartner("transport", area, enabled) : null;
       return { stop, city, country, checkIn, checkOut, hotel, tours, leg, tickets };
