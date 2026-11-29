@@ -1,4 +1,5 @@
 "use client";
+import { outHrefForUrl } from "@/lib/affiliates";
 import { useEffect, useRef, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -114,9 +115,9 @@ export function CardBody({ item, currency, color, busy, actions, dragProps, over
           {item.booking_url && (
             <a
               {...noDrag}
-              href={item.booking_url}
+              href={outHrefForUrl("viator", item.booking_url, "/trips/itinerary")}
               target="_blank"
-              rel="noopener noreferrer sponsored"
+              rel="sponsored noopener"
               className="mt-2 inline-flex items-center gap-1 rounded-full bg-sun px-3 py-1 text-xs font-bold text-on-sun shadow-sm hover:brightness-105"
             >
               Book on Viator ↗

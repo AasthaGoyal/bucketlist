@@ -3,7 +3,7 @@
  * everything else (public pages, and made-up URLs like "/day" that crawlers guess from page text)
  * falls through, so unknown paths get a proper 404 instead of a login redirect.
  */
-export const PRIVATE_SECTIONS = ["/home", "/trips", "/map", "/account", "/onboarding"];
+export const PRIVATE_SECTIONS = ["/home", "/trips", "/map", "/account", "/onboarding", "/admin"];
 
 /** Pages a signed-in user has no reason to see. */
 export const SIGNED_OUT_ONLY = ["/login", "/signup", "/verify"];

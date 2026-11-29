@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import type { BookingRow, ItineraryItemRow, TripRow, TripStopRow } from "@/lib/schemas";
 import { TripView } from "@/components/itinerary/TripView";
+import { enabledPartnerIds } from "@/lib/affiliates";
 
 export default async function TripPage({
   params,
@@ -33,6 +34,7 @@ export default async function TripPage({
       stops={(stops ?? []) as TripStopRow[]}
       autoGenerate={generate === "1" && trip.status === "draft"}
       pace={pace}
+      partners={enabledPartnerIds()}
     />
   );
 }

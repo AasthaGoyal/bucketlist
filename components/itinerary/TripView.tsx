@@ -17,6 +17,7 @@ import type { Experience } from "@/lib/viator";
 import { tourRow } from "@/lib/tour-picks";
 import { TripCover } from "./TripCover";
 import { ShareButton } from "./ShareButton";
+import { BookYourTrip } from "./BookYourTrip";
 import type { CardActions } from "./ItineraryCard";
 
 const LOADING_LINES = [
@@ -29,12 +30,14 @@ const LOADING_LINES = [
   "✨ Sprinkling in hidden gems…",
 ];
 
-export function TripView({ trip: initialTrip, initialItems, initialBookings, stops: initialStops = [], autoGenerate, pace = "balanced" }: {
+export function TripView({ trip: initialTrip, initialItems, initialBookings, stops: initialStops = [], autoGenerate, pace = "balanced", partners = [] }: {
   pace?: "slow" | "balanced" | "packed";
   trip: TripRow;
   initialItems: ItineraryItemRow[];
   initialBookings: BookingRow[];
   stops?: TripStopRow[];
+  /** affiliate partners switched on (ids only; from the server) */
+  partners?: string[];
   autoGenerate: boolean;
 }) {
   const supabase = useMemo(() => createClient(), []);
@@ -616,6 +619,8 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
       ) : (
         <AtAGlance trip={trip} items={items} bookings={bookings} stops={stops} />
       )}
+
+      {items.length > 0 && !generating && <BookYourTrip trip={trip} stops={stops} enabled={partners} />}
 
       <BookingModal tripId={trip.id} open={bookingOpen} onClose={() => setBookingOpen(false)} onSave={saveBookings} />
 

@@ -10,6 +10,8 @@ import {
   scenicRoutesIn, suggestedRoute, timingSentence, usd,
 } from "@/lib/guide/guide-page";
 import { guideClimate } from "@/lib/guide/guide-climate";
+import { areaOf, enabledPartnerIds, pickPartner } from "@/lib/affiliates";
+import { AffiliateDisclosure, AffiliateLink } from "@/components/affiliate/AffiliateLink";
 
 // Rendered per request (the site layout reads the sign-in cookie, so this page can't be statically cached).
 // It stays fast: the weather is cached for 30 days per country in guideClimate().
@@ -112,6 +114,18 @@ export default async function GuidePage({ params }: Props) {
     },
   ];
 
+  // partner links: each only renders when its affiliate template is set (see lib/affiliates.ts)
+  const page = `/guides/${c.id}`;
+  const enabled = enabledPartnerIds();
+  const area = areaOf(c.iso2);
+  const hotel = pickPartner("hotel", area, enabled);
+  const tours = pickPartner("tours", area, enabled);
+  const tickets = pickPartner("transport", area, enabled);
+  const esim = pickPartner("esim", area, enabled);
+  const insurance = pickPartner("insurance", area, enabled);
+  // the disclosure goes once, under the first section that shows a partner link (sections in page order)
+  const firstLinks = hotel ? "days" : esim || insurance ? "cost" : tours ? "places" : tickets && trains.length ? "trains" : null;
+
   return (
     <article className="mx-auto max-w-4xl space-y-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
@@ -182,6 +196,16 @@ export default async function GuidePage({ params }: Props) {
             </li>
           ))}
         </ol>
+        {hotel && (
+          <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+            {route.map((r) => (
+              <li key={r.name}>
+                <AffiliateLink partner={hotel.id} ctx={{ city: r.name, country: c.name }} page={page}>🏨 Where to stay in {r.name}</AffiliateLink>
+              </li>
+            ))}
+          </ul>
+        )}
+        {firstLinks === "days" && <AffiliateDisclosure />}
       </section>
 
       <section aria-labelledby="cost" className="space-y-4">
@@ -200,6 +224,20 @@ export default async function GuidePage({ params }: Props) {
           Approximate per-person averages in US dollars, covering stay, food, local transport and activities. Flights to {c.name} aren&apos;t included. Prices
           are higher in busy months.
         </p>
+        {(esim || insurance) && (
+          <div className="rounded-2xl bg-sun-tint p-4 ring-1 ring-line">
+            <p className="font-semibold text-brand">🧳 Before you go</p>
+            <ul className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5">
+              {esim && (
+                <li><AffiliateLink partner={esim.id} ctx={{ country: c.name }} page={page}>📶 Get a {c.name} eSIM ({esim.label})</AffiliateLink></li>
+              )}
+              {insurance && (
+                <li><AffiliateLink partner={insurance.id} ctx={{ country: c.name }} page={page}>🛟 Travel insurance ({insurance.label})</AffiliateLink></li>
+              )}
+            </ul>
+          </div>
+        )}
+        {firstLinks === "cost" && <AffiliateDisclosure />}
       </section>
 
       <section aria-labelledby="places" className="space-y-4">
@@ -210,9 +248,15 @@ export default async function GuidePage({ params }: Props) {
               <p className="font-semibold">📍 {h.name}</p>
               <p className="text-sm text-muted">{h.blurb}</p>
               <p className="mt-1 text-xs text-muted">Suggested: {h.days} {h.days === 1 ? "day" : "days"}</p>
+              {tours && (
+                <p className="mt-2">
+                  <AffiliateLink partner={tours.id} ctx={{ city: h.name, country: c.name }} page={page}>🎟️ Find tours in {h.name}</AffiliateLink>
+                </p>
+              )}
             </li>
           ))}
         </ul>
+        {firstLinks === "places" && <AffiliateDisclosure />}
       </section>
 
       {trains.length > 0 && (
@@ -226,9 +270,21 @@ export default async function GuidePage({ params }: Props) {
                 <p className="mt-1 text-xs text-muted">
                   About {Math.round(r.durationMin / 60)} h · {usd(r.costUsd[0])}–{usd(r.costUsd[1])} · seats {r.reservation === "none" ? "no booking needed" : `booking ${r.reservation}`}
                 </p>
+                {tickets && (
+                  <p className="mt-2">
+                    <AffiliateLink
+                      partner={tickets.id}
+                      ctx={{ from: r.stations[0]?.name, to: r.stations.at(-1)?.name, country: c.name, query: r.name }}
+                      page={page}
+                    >
+                      🚆 Book tickets ({tickets.label})
+                    </AffiliateLink>
+                  </p>
+                )}
               </li>
             ))}
           </ul>
+          {firstLinks === "trains" && <AffiliateDisclosure />}
         </section>
       )}
 

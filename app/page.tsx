@@ -58,6 +58,9 @@ export default async function Landing() {
 
   return (
     <div className="space-y-16">
+      {/* Travelpayouts site verification ("Drive"). Homepage only on purpose: it auto-rewrites travel links, and our
+          own partner links elsewhere are built by lib/affiliates.ts. React hoists this async script into <head>. */}
+      <script async src="https://emrldtp.cc/NjA4MDA1.js?t=608005" data-cmp-ab="2" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSON_LD) }} />
       <SkyHero className="pb-14 pt-10 sm:pb-20 sm:pt-14">
         <div className="grid items-center gap-8 md:grid-cols-[1.15fr_1fr]">

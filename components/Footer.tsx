@@ -11,6 +11,7 @@ export function Footer({ signedIn }: { signedIn: boolean }) {
           <Link href="/guides" className="hover:text-brand">Travel guides</Link>
           <Link href="/terms" className="hover:text-brand">Terms</Link>
           <Link href="/privacy" className="hover:text-brand">Privacy</Link>
+          <Link href="/disclosure" className="hover:text-brand">Disclosure</Link>
         </nav>
       </div>
     </footer>

@@ -1,4 +1,5 @@
 "use client";
+import { outHrefForUrl } from "@/lib/affiliates";
 import clsx from "clsx";
 import type { Experience } from "@/lib/viator";
 import { LOCALE, fmtDuration, fmtMoney } from "@/lib/itinerary";
@@ -25,9 +26,9 @@ export function ExperienceCard({ exp, compact, children, className }: { exp: Exp
         </div>
         {children}
         <a
-          href={exp.url}
+          href={outHrefForUrl("viator", exp.url, "/trips/itinerary")}
           target="_blank"
-          rel="noopener noreferrer sponsored"
+          rel="sponsored noopener"
           onPointerDown={(e) => e.stopPropagation()}
           className="mt-auto pt-1 text-xs font-semibold text-brand underline underline-offset-2"
         >

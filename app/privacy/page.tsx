@@ -11,7 +11,7 @@ export default function PrivacyPage() {
       <h1 className="font-display text-3xl font-bold">Privacy policy</h1>
       <p>We store what you give us to run the app: your name, email, home country, currency, travel preferences, bucket list, trips and bookings. Your data is private to your account.</p>
       <p>To build itineraries we send trip details (destination, dates, interests, but not your name or email) to an AI provider and to Google Places. Booking emails you paste are sent to the AI provider to read the details.</p>
-      <p>We count visits with Vercel Analytics, which uses no cookies and collects no personal data. If you send a note with the Feedback button, we keep it (with your email, if you give it or are signed in) to improve the app.</p>
+      <p>We count visits with Vercel Analytics, which uses no cookies and collects no personal data. When you click a partner link (a hotel, tour or ticket site), we count the click by partner, page and destination, but not who you are. See our <a href="/disclosure" className="underline">affiliate disclosure</a>. The homepage also loads a script from our affiliate network, Travelpayouts, which may set its own cookies. If you send a note with the Feedback button, we keep it (with your email, if you give it or are signed in) to improve the app.</p>
       <p>We use your email only to verify your account and reset your password. You can delete your account at any time from Account → Delete my account (on the website or in the app). That permanently removes your profile, bucket list, trips, itineraries and uploaded bookings.</p>
     </article>
   );
