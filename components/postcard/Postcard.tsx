@@ -3,6 +3,8 @@ import clsx from "clsx";
 /** Photo postcard: white border, handwritten caption, little stamp corner. Children = the details below. */
 export function Postcard({
   img,
+  srcSet,
+  sizes = "(min-width: 768px) 360px, 90vw",
   alt,
   caption,
   stamp,
@@ -10,6 +12,9 @@ export function Postcard({
   children,
 }: {
   img: string | null;
+  /** Optional widths for img, so phones download a phone-sized photo. */
+  srcSet?: string;
+  sizes?: string;
   alt: string;
   caption: string;
   stamp?: string;
@@ -21,7 +26,7 @@ export function Postcard({
       <div className="relative aspect-[4/3] overflow-hidden rounded-[8px] bg-surface-2">
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={img} alt={alt} loading="lazy" className="h-full w-full object-cover" />
+          <img src={img} srcSet={srcSet} sizes={srcSet ? sizes : undefined} alt={alt} loading="lazy" className="h-full w-full object-cover" />
         ) : (
           <div className="grid h-full place-items-center text-5xl" aria-hidden>{stamp ?? "🌍"}</div>
         )}

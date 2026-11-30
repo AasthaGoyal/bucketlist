@@ -151,7 +151,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               const guide = COUNTRIES.find((c) => c.name === stops[0]?.country_name);
               return (
                 <Link key={t.id} href={`/trips/${t.id}`} className="block">
-                  <Postcard img={guide ? inspoPhoto(guide.id, 960)?.url ?? null : null} alt="" caption={t.title || defaultTripTitle(t, stops)} stamp={flags(stops) || t.cover_emoji}>
+                  <Postcard img={guide ? inspoPhoto(guide.id, 960)?.url ?? null : null} srcSet={guide ? inspoSrcSet(guide.id, { card: "4:3" }) : undefined} alt="" caption={t.title || defaultTripTitle(t, stops)} stamp={flags(stops) || t.cover_emoji}>
                     <p className="text-sm text-muted">
                       {t.days} days{t.saved_at ? "" : " · draft"}
                       {checkedByTrip.get(t.id) ? ` · ✅ ${checkedByTrip.get(t.id)} places checked` : ""}

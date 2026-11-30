@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { blogPagePath, heroPhoto, postPath, type Post } from "@/lib/blog";
+import { blogPagePath, heroGuideId, heroPhoto, postPath, type Post } from "@/lib/blog";
+import { inspoSrcSet } from "@/lib/inspiration";
 import { guideCountry } from "@/lib/guide/guide-page";
 
 const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 export function PostCard({ p }: { p: Post }) {
   const hero = heroPhoto(p, 960);
+  const gid = heroGuideId(p);
   const c = guideCountry(p.country);
   return (
     <li className="card overflow-hidden">
@@ -13,7 +15,7 @@ export function PostCard({ p }: { p: Post }) {
         {hero && (
           <div className="aspect-[16/9] bg-surface-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={hero.url} alt={p.heroAlt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+            <img src={hero.url} srcSet={gid ? inspoSrcSet(gid, { card: "16:9" }) : undefined} sizes="(min-width: 640px) 420px, 100vw" alt={p.heroAlt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
           </div>
         )}
         <div className="space-y-1.5 p-4">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HeroPhoto } from "@/components/HeroPhoto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -154,9 +155,8 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
 
       <header className="overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-line">
         {photo && (
-          <div className="relative aspect-[16/9] sm:aspect-[21/9]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.url} srcSet={inspoSrcSet(c.id, { hero: true })} alt={c.name} sizes={HERO_SIZES} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
+          <div className="relative aspect-[2/1] sm:aspect-[21/9]">
+            <HeroPhoto src={photo.url} guideId={c.id} alt={c.name} />
             <a href={photo.page} target="_blank" rel="noopener noreferrer" className="absolute bottom-2 right-3 rounded-full bg-black/45 px-2 py-0.5 text-[11px] text-white">{photo.credit}</a>
           </div>
         )}
@@ -339,7 +339,7 @@ async function CityPage({ c, h }: { c: Country; h: Highlight }) {
 
       <header className="overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-line">
         {photo && (
-          <div className="relative aspect-[16/9] sm:aspect-[21/9]">
+          <div className="relative aspect-[2/1] sm:aspect-[21/9]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={photo.url} srcSet={`${photo.small} 640w, ${photo.url} 1280w`} alt={`${h.name}, ${c.name}`} sizes={HERO_SIZES} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
             <a href={photo.page} target="_blank" rel="noopener noreferrer" className="absolute bottom-2 right-3 rounded-full bg-black/45 px-2 py-0.5 text-[11px] text-white">{photo.credit}</a>

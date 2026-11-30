@@ -100,7 +100,7 @@ export default async function Landing() {
         </div>
         <div className="grid gap-6 md:grid-cols-3">
           {PILLARS.map((p, k) => (
-            <Postcard key={p.caption} img={inspoPhoto(p.id, 960)?.url ?? null} alt="" caption={p.caption} className={k === 1 ? "md:rotate-1" : "md:-rotate-1"}>
+            <Postcard key={p.caption} img={inspoPhoto(p.id, 960)?.url ?? null} srcSet={inspoSrcSet(p.id, { card: "4:3" })} alt="" caption={p.caption} className={k === 1 ? "md:rotate-1" : "md:-rotate-1"}>
               <p className="text-[15px] leading-relaxed text-muted">{p.text}</p>
             </Postcard>
           ))}

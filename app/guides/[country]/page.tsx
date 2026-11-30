@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { HeroPhoto } from "@/components/HeroPhoto";
 import Link from "next/link";
 import { postsForCountry } from "@/lib/blog";
 import { PostCard } from "@/components/blog/BlogList";
 import { notFound } from "next/navigation";
 import { COUNTRIES } from "@/lib/guide/destinations";
 import { flag } from "@/lib/guide/search";
-import { HERO_SIZES, INSPO, inspoPhoto, inspoSrcSet } from "@/lib/inspiration";
+import { INSPO, inspoPhoto, inspoSrcSet } from "@/lib/inspiration";
 import { MONTHS, bestLabel } from "@/lib/climate";
 import {
   SITE_URL, guideUpdated, bestMonthsFor, climatePoint, guideFaqs, guideCountry, guideDescription, guideTitle, planHref, regionOf, relatedCountries,
@@ -113,9 +114,8 @@ export default async function GuidePage({ params }: Props) {
 
       <header className="overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-line">
         {photo && (
-          <div className="relative aspect-[16/9] sm:aspect-[21/9]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.url} srcSet={inspoSrcSet(c.id, { hero: true })} alt={inspo ? `${inspo.spot}, ${c.name}` : c.name} sizes={HERO_SIZES} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
+          <div className="relative aspect-[2/1] sm:aspect-[21/9]">
+            <HeroPhoto src={photo.url} guideId={c.id} alt={inspo ? `${inspo.spot}, ${c.name}` : c.name} />
             <a href={photo.page} target="_blank" rel="noopener noreferrer" className="absolute bottom-2 right-3 rounded-full bg-black/45 px-2 py-0.5 text-[11px] text-white">
               {photo.credit}
             </a>

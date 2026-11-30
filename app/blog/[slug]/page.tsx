@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { blogOgPath as ogPath, getPost, heroPhoto, postPath, type Post } from "@/lib/blog";
+import { blogOgPath as ogPath, getPost, heroGuideId, heroPhoto, postPath, type Post } from "@/lib/blog";
 import { SITE_URL, guideCountry, planHref } from "@/lib/guide/guide-page";
-import { HERO_SIZES } from "@/lib/inspiration";
+import { HeroPhoto } from "@/components/HeroPhoto";
 import { PostBody } from "@/components/blog/mdx";
 import { BookingLinks, DisclosureLine, PlanTripBox, bookingOffers } from "@/components/blog/BlogParts";
 
@@ -90,9 +90,8 @@ export default async function BlogPostPage(props: Props) {
 
       <header className="overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-line">
         {hero && (
-          <div className="relative aspect-[16/9]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={hero.url} alt={p.heroAlt} sizes={HERO_SIZES} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
+          <div className="relative aspect-[2/1] sm:aspect-[16/9]">
+            <HeroPhoto src={hero.url} guideId={heroGuideId(p)} alt={p.heroAlt} />
             {hero.credit && (
               hero.page ? (
                 <a href={hero.page} target="_blank" rel="noopener noreferrer" className="absolute bottom-2 right-3 rounded-full bg-black/45 px-2 py-0.5 text-[11px] text-white">{hero.credit}</a>

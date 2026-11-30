@@ -118,6 +118,11 @@ export function pageOfPosts(page: number): { posts: Post[]; pages: number } | nu
 }
 
 export { publishBlockers } from "./blog-publish";
+/** The guide country whose photo is the hero ("guide:<id>"), else null. */
+export function heroGuideId(p: Pick<PostMeta, "heroImage">): string | null {
+  return p.heroImage.match(/^guide:([a-z-]+)$/)?.[1] ?? null;
+}
+
 /** The hero photo to show: a guide's photo (with its credit) or the URL given. */
 export function heroPhoto(p: Pick<PostMeta, "heroImage" | "heroCredit">, width: 960 | 1280 = 1280): { url: string; credit?: string; page?: string } | null {
   const m = p.heroImage.match(/^guide:([a-z-]+)$/);

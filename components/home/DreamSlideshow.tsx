@@ -93,7 +93,8 @@ export function DreamSlideshow({ slides, onList = [], signedIn = true }: { slide
             srcSet={sl.srcSet}
             sizes="(min-width: 1152px) 1152px, 100vw"
             alt={`${sl.spot}, ${sl.country}`}
-            fetchPriority={k === 0 ? "high" : "low"}
+            // signed out, the big logo above is the main image, so the first slide must not compete with it
+            fetchPriority={k === 0 ? (signedIn ? "high" : "auto") : "low"}
             decoding="async"
             className={clsx(
               "absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1200ms] ease-out",

@@ -29,7 +29,7 @@ export type UnsplashResult = {
 export const UTM = "utm_source=bucketlist&utm_medium=referral";
 
 /** Resized image URL (imgix). */
-export function unsplashUrl(raw: string, width: number, quality = 80, aspect?: "16:9") {
+export function unsplashUrl(raw: string, width: number, quality = 80, aspect?: "16:9" | "2:1" | "4:3") {
   return `${raw}${raw.includes("?") ? "&" : "?"}w=${width}${aspect ? `&ar=${aspect}` : ""}&q=${quality}&auto=format&fit=crop`;
 }
 
