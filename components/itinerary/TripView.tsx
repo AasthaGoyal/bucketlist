@@ -31,7 +31,7 @@ const LOADING_LINES = [
   "✨ Sprinkling in hidden gems…",
 ];
 
-export function TripView({ trip: initialTrip, initialItems, initialBookings, stops: initialStops = [], autoGenerate, pace = "balanced", partners = [] }: {
+export function TripView({ trip: initialTrip, initialItems, initialBookings, stops: initialStops = [], autoGenerate, pace = "balanced", partners = [], homeCountry = null }: {
   pace?: "slow" | "balanced" | "packed";
   trip: TripRow;
   initialItems: ItineraryItemRow[];
@@ -39,6 +39,8 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
   stops?: TripStopRow[];
   /** affiliate partners switched on (ids only; from the server) */
   partners?: string[];
+  /** the traveller's home country (profile), for the flight search link */
+  homeCountry?: string | null;
   autoGenerate: boolean;
 }) {
   const supabase = useMemo(() => createClient(), []);
@@ -627,7 +629,7 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
         <AtAGlance trip={trip} items={items} bookings={bookings} stops={stops} />
       )}
 
-      {items.length > 0 && !generating && <BookYourTrip trip={trip} stops={stops} enabled={partners} />}
+      {items.length > 0 && !generating && <BookYourTrip trip={trip} stops={stops} enabled={partners} homeCountry={homeCountry} />}
 
       <BookingModal tripId={trip.id} open={bookingOpen} onClose={() => setBookingOpen(false)} onSave={saveBookings} />
 

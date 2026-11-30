@@ -1,0 +1,660 @@
+{
+ "_checked": "2026-11-30. Each page was checked to exist on the partner's own site (sitemap / destination list / page fetch). Keys are '<guide country id>|<place name>'.",
+ "kkday": {
+  "japan|Tokyo": "jp-tokyo",
+  "japan|Kyoto": "jp-kyoto",
+  "japan|Osaka": "jp-osaka",
+  "japan|Hakone": "jp-hakone",
+  "japan|Nara": "jp-nara-prefecture",
+  "japan|Hiroshima": "jp-hiroshima-prefecture",
+  "south-korea|Seoul": "kr-seoul",
+  "south-korea|Busan": "kr-busan",
+  "south-korea|Jeju": "kr-jeju",
+  "thailand|Bangkok": "th-bangkok",
+  "thailand|Chiang Mai": "th-chiang-mai",
+  "thailand|Phuket": "th-phuket",
+  "thailand|Krabi": "th-krabi",
+  "vietnam|Hanoi": "vn-hanoi",
+  "vietnam|Ha Long Bay": "vn-ha-long-bay",
+  "vietnam|Hoi An": "vn-hoi-an",
+  "vietnam|Ho Chi Minh City": "vn-ho-chi-minh-city",
+  "vietnam|Sapa": "vn-sapa",
+  "indonesia|Bali": "id-bali",
+  "indonesia|Yogyakarta": "id-yogyakarta",
+  "indonesia|Komodo": "id-labuan-bajo",
+  "singapore|Singapore": "sg-singapore",
+  "india|Delhi": "in-delhi",
+  "india|Jaipur": "in-jaipur",
+  "india|Agra": "in-agra",
+  "nepal|Kathmandu": "np-kathmandu",
+  "uae|Dubai": "ae-dubai",
+  "australia|Sydney": "au-sydney",
+  "new-zealand|Auckland": "nz-auckland",
+  "new-zealand|Queenstown": "nz-queenstown",
+  "france|Paris": "fr-paris",
+  "italy|Rome": "it-rome",
+  "uk|London": "gb-london"
+ },
+ "welcomePickups": {
+  "switzerland|Zurich": {
+   "slug": "zurich"
+  },
+  "switzerland|Geneva": {
+   "slug": "geneva"
+  },
+  "france|Paris": {
+   "slug": "paris"
+  },
+  "france|Nice": {
+   "slug": "nice"
+  },
+  "france|Provence": {
+   "slug": "marseille",
+   "city": "Marseille"
+  },
+  "france|Lyon": {
+   "slug": "lyon"
+  },
+  "italy|Rome": {
+   "slug": "rome"
+  },
+  "italy|Florence": {
+   "slug": "florence"
+  },
+  "italy|Venice": {
+   "slug": "venice"
+  },
+  "italy|Amalfi Coast": {
+   "slug": "naples",
+   "city": "Naples"
+  },
+  "italy|Milan": {
+   "slug": "milan"
+  },
+  "spain|Barcelona": {
+   "slug": "barcelona"
+  },
+  "spain|Madrid": {
+   "slug": "madrid"
+  },
+  "spain|Seville": {
+   "slug": "seville"
+  },
+  "spain|Granada": {
+   "slug": "granada"
+  },
+  "spain|Mallorca": {
+   "slug": "mallorca"
+  },
+  "spain|San Sebastián": {
+   "slug": "san-sebastian"
+  },
+  "portugal|Lisbon": {
+   "slug": "lisbon"
+  },
+  "portugal|Porto": {
+   "slug": "porto"
+  },
+  "portugal|Algarve": {
+   "slug": "faro",
+   "city": "Faro"
+  },
+  "germany|Berlin": {
+   "slug": "berlin"
+  },
+  "germany|Munich": {
+   "slug": "munich"
+  },
+  "germany|Hamburg": {
+   "slug": "hamburg"
+  },
+  "austria|Vienna": {
+   "slug": "vienna"
+  },
+  "austria|Salzburg": {
+   "slug": "salzburg"
+  },
+  "austria|Innsbruck": {
+   "slug": "innsbruck"
+  },
+  "netherlands|Amsterdam": {
+   "slug": "amsterdam"
+  },
+  "netherlands|Rotterdam": {
+   "slug": "rotterdam"
+  },
+  "belgium|Brussels": {
+   "slug": "brussels"
+  },
+  "uk|London": {
+   "slug": "london"
+  },
+  "uk|Edinburgh": {
+   "slug": "edinburgh"
+  },
+  "uk|Scottish Highlands": {
+   "slug": "inverness",
+   "city": "Inverness"
+  },
+  "ireland|Dublin": {
+   "slug": "dublin"
+  },
+  "ireland|Ring of Kerry": {
+   "slug": "kerry",
+   "city": "Kerry"
+  },
+  "greece|Athens": {
+   "slug": "athens"
+  },
+  "greece|Santorini": {
+   "slug": "santorini"
+  },
+  "greece|Mykonos": {
+   "slug": "mykonos"
+  },
+  "greece|Crete": {
+   "slug": "crete"
+  },
+  "greece|Naxos": {
+   "slug": "naxos"
+  },
+  "croatia|Dubrovnik": {
+   "slug": "dubrovnik"
+  },
+  "croatia|Split": {
+   "slug": "split"
+  },
+  "czechia|Prague": {
+   "slug": "prague"
+  },
+  "hungary|Budapest": {
+   "slug": "budapest"
+  },
+  "poland|Kraków": {
+   "slug": "krakow"
+  },
+  "poland|Warsaw": {
+   "slug": "warsaw"
+  },
+  "poland|Gdańsk": {
+   "slug": "gdansk"
+  },
+  "norway|Bergen": {
+   "slug": "bergen"
+  },
+  "norway|Oslo": {
+   "slug": "oslo"
+  },
+  "norway|Tromsø": {
+   "slug": "tromso"
+  },
+  "sweden|Stockholm": {
+   "slug": "stockholm"
+  },
+  "sweden|Gothenburg": {
+   "slug": "gothenburg"
+  },
+  "sweden|Swedish Lapland": {
+   "slug": "kiruna",
+   "city": "Kiruna"
+  },
+  "denmark|Copenhagen": {
+   "slug": "copenhagen"
+  },
+  "iceland|Reykjavík": {
+   "slug": "reykjavik"
+  },
+  "finland|Helsinki": {
+   "slug": "helsinki"
+  },
+  "finland|Rovaniemi": {
+   "slug": "rovaniemi"
+  },
+  "turkey|Istanbul": {
+   "slug": "istanbul"
+  },
+  "turkey|Cappadocia": {
+   "slug": "cappadocia"
+  },
+  "turkey|Antalya": {
+   "slug": "antalya"
+  },
+  "morocco|Marrakech": {
+   "slug": "marrakech"
+  },
+  "morocco|Fes": {
+   "slug": "fes"
+  },
+  "egypt|Cairo & Giza": {
+   "slug": "cairo"
+  },
+  "egypt|Luxor": {
+   "slug": "luxor"
+  },
+  "egypt|Red Sea (Hurghada)": {
+   "slug": "hurghada"
+  },
+  "uae|Dubai": {
+   "slug": "dubai"
+  },
+  "uae|Abu Dhabi": {
+   "slug": "abu-dhabi"
+  },
+  "south-africa|Cape Town": {
+   "slug": "cape-town"
+  },
+  "kenya|Nairobi": {
+   "slug": "nairobi"
+  },
+  "kenya|Diani Beach": {
+   "slug": "mombasa",
+   "city": "Mombasa"
+  },
+  "india|Delhi": {
+   "slug": "new-delhi",
+   "city": "Delhi"
+  },
+  "india|Jaipur": {
+   "slug": "jaipur"
+  },
+  "india|Udaipur": {
+   "slug": "udaipur"
+  },
+  "india|Goa": {
+   "slug": "goa"
+  },
+  "india|Kerala": {
+   "slug": "cochin",
+   "city": "Kochi"
+  },
+  "thailand|Bangkok": {
+   "slug": "bangkok"
+  },
+  "thailand|Chiang Mai": {
+   "slug": "chiang-mai"
+  },
+  "thailand|Phuket": {
+   "slug": "phuket"
+  },
+  "thailand|Krabi": {
+   "slug": "krabi"
+  },
+  "thailand|Koh Samui": {
+   "slug": "koh-samui"
+  },
+  "vietnam|Hanoi": {
+   "slug": "hanoi"
+  },
+  "vietnam|Hoi An": {
+   "slug": "da-nang",
+   "city": "Da Nang"
+  },
+  "vietnam|Ho Chi Minh City": {
+   "slug": "ho-chi-minh"
+  },
+  "indonesia|Bali": {
+   "slug": "bali"
+  },
+  "indonesia|Yogyakarta": {
+   "slug": "yogyakarta"
+  },
+  "indonesia|Gili Islands": {
+   "slug": "lombok",
+   "city": "Lombok"
+  },
+  "japan|Tokyo": {
+   "slug": "tokyo"
+  },
+  "japan|Osaka": {
+   "slug": "osaka"
+  },
+  "south-korea|Seoul": {
+   "slug": "seoul"
+  },
+  "south-korea|Busan": {
+   "slug": "busan"
+  },
+  "south-korea|Jeju": {
+   "slug": "jeju"
+  },
+  "singapore|Singapore": {
+   "slug": "singapore"
+  },
+  "sri-lanka|Galle": {
+   "slug": "colombo",
+   "city": "Colombo"
+  },
+  "maldives|Maldives": {
+   "slug": "male",
+   "city": "Malé"
+  },
+  "nepal|Kathmandu": {
+   "slug": "kathmandu"
+  },
+  "usa|New York City": {
+   "slug": "new-york"
+  },
+  "usa|San Francisco": {
+   "slug": "san-francisco"
+  },
+  "usa|Los Angeles": {
+   "slug": "los-angeles"
+  },
+  "usa|Hawaii": {
+   "slug": "honolulu",
+   "city": "Honolulu"
+  },
+  "usa|Miami": {
+   "slug": "miami"
+  },
+  "canada|Banff": {
+   "slug": "calgary",
+   "city": "Calgary"
+  },
+  "canada|Vancouver": {
+   "slug": "vancouver"
+  },
+  "canada|Toronto": {
+   "slug": "toronto"
+  },
+  "canada|Montreal": {
+   "slug": "montreal"
+  },
+  "mexico|Mexico City": {
+   "slug": "mexico-city"
+  },
+  "mexico|Oaxaca": {
+   "slug": "oaxaca"
+  },
+  "mexico|Tulum": {
+   "slug": "cancun",
+   "city": "Cancún"
+  },
+  "peru|Cusco": {
+   "slug": "cusco"
+  },
+  "peru|Lima": {
+   "slug": "lima"
+  },
+  "brazil|Rio de Janeiro": {
+   "slug": "rio-de-janeiro"
+  },
+  "brazil|Iguazu Falls": {
+   "slug": "foz-do-iguacu",
+   "city": "Foz do Iguaçu"
+  },
+  "brazil|Salvador": {
+   "slug": "salvador"
+  },
+  "argentina|Buenos Aires": {
+   "slug": "buenos-aires"
+  },
+  "argentina|Mendoza": {
+   "slug": "mendoza"
+  },
+  "australia|Sydney": {
+   "slug": "sydney"
+  },
+  "australia|Melbourne": {
+   "slug": "melbourne"
+  },
+  "australia|Cairns": {
+   "slug": "cairns"
+  },
+  "new-zealand|Queenstown": {
+   "slug": "queenstown"
+  },
+  "new-zealand|Auckland": {
+   "slug": "auckland"
+  },
+  "new-zealand|Wellington": {
+   "slug": "wellington"
+  },
+  "new-zealand|Abel Tasman": {
+   "slug": "nelson",
+   "city": "Nelson"
+  }
+ },
+ "goCity": {
+  "france|Paris": "paris",
+  "uk|London": "london",
+  "spain|Barcelona": "barcelona",
+  "ireland|Dublin": "dublin",
+  "spain|Madrid": "madrid",
+  "italy|Rome": "rome",
+  "sweden|Stockholm": "stockholm",
+  "uae|Dubai": "dubai",
+  "singapore|Singapore": "singapore",
+  "australia|Sydney": "sydney",
+  "usa|New York City": "new-york",
+  "usa|Los Angeles": "los-angeles",
+  "usa|Miami": "miami",
+  "usa|San Francisco": "san-francisco",
+  "usa|Hawaii": "oahu"
+ },
+ "economybookings": {
+  "countries": {
+   "switzerland": "europe/switzerland",
+   "france": "europe/france",
+   "italy": "europe/italy",
+   "portugal": "europe/portugal",
+   "germany": "europe/germany",
+   "austria": "europe/austria",
+   "netherlands": "europe/netherlands",
+   "belgium": "europe/belgium",
+   "uk": "europe/united-kingdom",
+   "ireland": "europe/ireland",
+   "greece": "europe/greece",
+   "croatia": "europe/croatia",
+   "czechia": "europe/czech-republic",
+   "hungary": "europe/hungary",
+   "poland": "europe/poland",
+   "norway": "europe/norway",
+   "sweden": "europe/sweden",
+   "denmark": "europe/denmark",
+   "iceland": "europe/iceland",
+   "finland": "europe/finland",
+   "turkey": "europe/turkey",
+   "spain": "europe/spain-mainland",
+   "morocco": "africa/morocco",
+   "egypt": "africa/egypt",
+   "south-africa": "africa/south-africa",
+   "kenya": "africa/kenya",
+   "uae": "asia/united-arab-emirates",
+   "india": "asia/india",
+   "thailand": "asia/thailand",
+   "vietnam": "asia/vietnam",
+   "indonesia": "asia/indonesia",
+   "japan": "asia/japan",
+   "south-korea": "asia/south-korea",
+   "singapore": "asia/singapore",
+   "sri-lanka": "asia/sri-lanka",
+   "nepal": "asia/nepal",
+   "canada": "north-america/canada",
+   "mexico": "south-america/mexico",
+   "peru": "south-america/peru",
+   "brazil": "south-america/brazil",
+   "argentina": "south-america/argentina",
+   "australia": "oceania/australia",
+   "new-zealand": "oceania/new-zealand"
+  },
+  "cities": {
+   "switzerland|Zurich": "europe/switzerland/zurich",
+   "switzerland|Geneva": "europe/switzerland/geneva",
+   "switzerland|Interlaken": "europe/switzerland/interlaken",
+   "switzerland|Lucerne": "europe/switzerland/lucerne",
+   "switzerland|Zermatt": "europe/switzerland/zermatt",
+   "france|Paris": "europe/france/paris",
+   "france|Nice": "europe/france/nice",
+   "france|Provence": "europe/france/marseille",
+   "france|Lyon": "europe/france/lyon",
+   "france|Chamonix": "europe/france/chamonix",
+   "italy|Rome": "europe/italy/rome",
+   "italy|Florence": "europe/italy/florence",
+   "italy|Venice": "europe/italy/venice",
+   "italy|Milan": "europe/italy/milan",
+   "italy|Lake Como": "europe/italy/como",
+   "italy|Cinque Terre": "europe/italy/la-spezia",
+   "italy|Dolomites": "europe/italy/bolzano",
+   "spain|Barcelona": "europe/spain-mainland/barcelona",
+   "spain|Madrid": "europe/spain-mainland/madrid",
+   "spain|Seville": "europe/spain-mainland/seville",
+   "spain|Granada": "europe/spain-mainland/granada",
+   "spain|San Sebastián": "europe/spain-mainland/san-sebastian",
+   "portugal|Lisbon": "europe/portugal/lisbon",
+   "portugal|Porto": "europe/portugal/porto",
+   "portugal|Algarve": "europe/portugal/faro",
+   "germany|Berlin": "europe/germany/berlin",
+   "germany|Munich": "europe/germany/munich",
+   "germany|Hamburg": "europe/germany/hamburg",
+   "austria|Vienna": "europe/austria/vienna",
+   "austria|Salzburg": "europe/austria/salzburg",
+   "austria|Innsbruck": "europe/austria/innsbruck",
+   "netherlands|Amsterdam": "europe/netherlands/amsterdam",
+   "netherlands|Rotterdam": "europe/netherlands/rotterdam",
+   "netherlands|Utrecht": "europe/netherlands/utrecht",
+   "belgium|Brussels": "europe/belgium/brussels",
+   "belgium|Ghent": "europe/belgium/ghent",
+   "uk|London": "europe/united-kingdom/london",
+   "uk|Edinburgh": "europe/united-kingdom/edinburgh",
+   "uk|Scottish Highlands": "europe/united-kingdom/inverness",
+   "uk|Bath": "europe/united-kingdom/bath",
+   "ireland|Dublin": "europe/ireland/dublin",
+   "ireland|Galway": "europe/ireland/galway",
+   "ireland|Ring of Kerry": "europe/ireland/kerry",
+   "greece|Athens": "europe/greece/athens",
+   "greece|Santorini": "europe/greece/santorini",
+   "greece|Mykonos": "europe/greece/mykonos",
+   "greece|Naxos": "europe/greece/naxos",
+   "croatia|Dubrovnik": "europe/croatia/dubrovnik",
+   "croatia|Split": "europe/croatia/split",
+   "czechia|Prague": "europe/czech-republic/prague",
+   "hungary|Budapest": "europe/hungary/budapest",
+   "poland|Kraków": "europe/poland/krakow",
+   "poland|Warsaw": "europe/poland/warsaw",
+   "poland|Gdańsk": "europe/poland/gdansk",
+   "norway|Bergen": "europe/norway/bergen",
+   "norway|Oslo": "europe/norway/oslo",
+   "norway|Tromsø": "europe/norway/tromso",
+   "sweden|Stockholm": "europe/sweden/stockholm",
+   "sweden|Gothenburg": "europe/sweden/gothenburg",
+   "sweden|Swedish Lapland": "europe/sweden/kiruna",
+   "denmark|Copenhagen": "europe/denmark/copenhagen",
+   "iceland|Reykjavík": "europe/iceland/reykjavik",
+   "finland|Helsinki": "europe/finland/helsinki",
+   "finland|Rovaniemi": "europe/finland/rovaniemi",
+   "turkey|Istanbul": "europe/turkey/istanbul",
+   "turkey|Cappadocia": "europe/turkey/kayseri",
+   "turkey|Antalya": "europe/turkey/antalya",
+   "turkey|Pamukkale": "europe/turkey/denizli",
+   "morocco|Marrakech": "africa/morocco/marrakech",
+   "morocco|Fes": "africa/morocco/fes",
+   "egypt|Cairo & Giza": "africa/egypt/cairo",
+   "egypt|Luxor": "africa/egypt/luxor",
+   "egypt|Aswan": "africa/egypt/aswan",
+   "egypt|Red Sea (Hurghada)": "africa/egypt/hurghada",
+   "uae|Dubai": "asia/united-arab-emirates/dubai",
+   "uae|Abu Dhabi": "asia/united-arab-emirates/abu-dhabi",
+   "south-africa|Cape Town": "africa/south-africa/cape-town",
+   "south-africa|Garden Route": "africa/south-africa/george",
+   "kenya|Nairobi": "africa/kenya/nairobi",
+   "kenya|Diani Beach": "africa/kenya/mombasa",
+   "india|Delhi": "asia/india/new-delhi",
+   "india|Jaipur": "asia/india/jaipur",
+   "india|Goa": "asia/india/goa",
+   "thailand|Bangkok": "asia/thailand/bangkok",
+   "thailand|Chiang Mai": "asia/thailand/chiang-mai",
+   "thailand|Phuket": "asia/thailand/phuket",
+   "thailand|Krabi": "asia/thailand/krabi",
+   "thailand|Koh Samui": "asia/thailand/koh-samui",
+   "vietnam|Hanoi": "asia/vietnam/hanoi",
+   "vietnam|Hoi An": "asia/vietnam/da-nang",
+   "vietnam|Ho Chi Minh City": "asia/vietnam/ho-chi-minh-city",
+   "indonesia|Bali": "asia/indonesia/bali",
+   "japan|Tokyo": "asia/japan/tokyo",
+   "japan|Kyoto": "asia/japan/kyoto",
+   "japan|Osaka": "asia/japan/osaka",
+   "japan|Hiroshima": "asia/japan/hiroshima",
+   "south-korea|Seoul": "asia/south-korea/seoul",
+   "south-korea|Busan": "asia/south-korea/busan",
+   "south-korea|Jeju": "asia/south-korea/jeju",
+   "sri-lanka|Galle": "asia/sri-lanka/colombo",
+   "nepal|Kathmandu": "asia/nepal/kathmandu",
+   "canada|Banff": "north-america/canada/calgary",
+   "canada|Vancouver": "north-america/canada/vancouver",
+   "canada|Toronto": "north-america/canada/toronto",
+   "canada|Montreal": "north-america/canada/montreal",
+   "mexico|Oaxaca": "south-america/mexico/oaxaca",
+   "mexico|Tulum": "south-america/mexico/cancun",
+   "peru|Lima": "south-america/peru/lima",
+   "peru|Cusco": "south-america/peru/cusco",
+   "brazil|Rio de Janeiro": "south-america/brazil/rio-de-janeiro",
+   "brazil|Salvador": "south-america/brazil/salvador",
+   "brazil|Iguazu Falls": "south-america/brazil/foz-do-iguacu",
+   "argentina|Buenos Aires": "south-america/argentina/buenos-aires",
+   "argentina|Mendoza": "south-america/argentina/mendoza",
+   "australia|Sydney": "oceania/australia/sydney",
+   "australia|Melbourne": "oceania/australia/melbourne",
+   "australia|Cairns": "oceania/australia/cairns",
+   "new-zealand|Auckland": "oceania/new-zealand/auckland",
+   "new-zealand|Queenstown": "oceania/new-zealand/queenstown",
+   "new-zealand|Wellington": "oceania/new-zealand/wellington",
+   "new-zealand|Rotorua": "oceania/new-zealand/rotorua",
+   "new-zealand|Abel Tasman": "oceania/new-zealand/nelson",
+   "new-zealand|Milford Sound": "oceania/new-zealand/queenstown",
+   "spain|Mallorca": "europe/spain-balearic-islands/majorca",
+   "usa|San Francisco": "north-america/usa-california/san-francisco",
+   "usa|Los Angeles": "north-america/usa-california/los-angeles",
+   "usa|Grand Canyon": "north-america/usa-arizona/flagstaff",
+   "usa|Miami": "north-america/usa-florida/miami",
+   "usa|Hawaii": "north-america/usa-hawaii/honolulu"
+  }
+ },
+ "airports": {
+  "switzerland": "ZRH",
+  "france": "PAR",
+  "italy": "ROM",
+  "spain": "BCN",
+  "portugal": "LIS",
+  "germany": "BER",
+  "austria": "VIE",
+  "netherlands": "AMS",
+  "belgium": "BRU",
+  "uk": "LON",
+  "ireland": "DUB",
+  "greece": "ATH",
+  "croatia": "DBV",
+  "czechia": "PRG",
+  "hungary": "BUD",
+  "poland": "KRK",
+  "norway": "OSL",
+  "sweden": "STO",
+  "denmark": "CPH",
+  "iceland": "REK",
+  "finland": "HEL",
+  "turkey": "IST",
+  "morocco": "RAK",
+  "egypt": "CAI",
+  "uae": "DXB",
+  "south-africa": "CPT",
+  "kenya": "NBO",
+  "india": "DEL",
+  "thailand": "BKK",
+  "vietnam": "HAN",
+  "indonesia": "DPS",
+  "japan": "TYO",
+  "south-korea": "SEL",
+  "singapore": "SIN",
+  "sri-lanka": "CMB",
+  "maldives": "MLE",
+  "nepal": "KTM",
+  "usa": "NYC",
+  "canada": "YTO",
+  "mexico": "MEX",
+  "peru": "LIM",
+  "brazil": "RIO",
+  "argentina": "BUE",
+  "australia": "SYD",
+  "new-zealand": "AKL"
+ }
+}

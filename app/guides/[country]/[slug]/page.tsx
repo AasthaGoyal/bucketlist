@@ -18,7 +18,7 @@ import { ITINERARY_INTROS } from "@/lib/guide/itinerary-intros";
 import { cityArrival, cityBusy, cityBySlug, cityDescription, cityPath, cityTiers, cityTitle, citySlug, hasCityPages } from "@/lib/guide/cities";
 import { cityClimate, cityPhoto, cityTours } from "@/lib/guide/city-extras";
 import { localTip } from "@/lib/guide/local-tips";
-import { areaOf, enabledPartnerIds, outHrefForUrl, pickPartner, AFFILIATE_LINK_PROPS } from "@/lib/affiliates";
+import { areaOf, enabledPartnerIds, outHrefForUrl, pickPartner, pickPartners, welcomePickup, AFFILIATE_LINK_PROPS } from "@/lib/affiliates";
 import { AffiliateDisclosure, AffiliateLink } from "@/components/affiliate/AffiliateLink";
 import { MonthStrip, TIERS } from "@/components/guide/GuideParts";
 
@@ -111,7 +111,12 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
   const esim = pickPartner("esim", area, enabled, { country: c.name });
   const insurance = pickPartner("insurance", area, enabled);
   const tickets = pickPartner("transport", area, enabled);
-  const anyLinks = !!hotel || plan.stops.some((s) => pickPartner("tours", area, enabled, { city: s.place.name })) || !!esim || !!insurance;
+  const stopCtx = (city: string) => ({ city, country: c.name });
+  const firstStop = plan.stops[0]?.place.name;
+  const pickup = firstStop ? pickPartner("transfers", area, enabled, stopCtx(firstStop)) : null;
+  const cars = pickPartner("cars", area, enabled, { city: firstStop, country: c.name });
+  const anyLinks =
+    !!hotel || !!pickup || plan.stops.some((s) => pickPartners("tours", area, enabled, stopCtx(s.place.name)).length || pickPartner("passes", area, enabled, stopCtx(s.place.name)));
 
   const title = `${c.name} ${days}-day itinerary`;
   const jsonLd = [
@@ -175,7 +180,9 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
         <h2 id="days" className="font-display text-2xl font-bold text-brand sm:text-3xl">Day by day</h2>
         <ol className="space-y-3">
           {plan.stops.map((s) => {
-            const tours = pickPartner("tours", area, enabled, { city: s.place.name, country: c.name });
+            const [tours, more] = pickPartners("tours", area, enabled, stopCtx(s.place.name));
+            const pass = pickPartner("passes", area, enabled, stopCtx(s.place.name));
+            const pickupHere = s === plan.stops[0] ? pickup : null;
             return (
               <li key={s.place.name} className="card space-y-2 p-4">
                 {s.arrival && (
@@ -194,10 +201,17 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
                   {s.firstDay === s.lastDay ? `Day ${s.firstDay}` : `Days ${s.firstDay}–${s.lastDay}`} · 📍 {placeLink(c, s.place)}
                 </p>
                 <p className="text-muted">{s.place.blurb}</p>
-                {(hotel || tours) && (
+                {(hotel || tours || pass || pickupHere) && (
                   <p className="flex flex-wrap gap-x-5 gap-y-1">
+                    {pickupHere && (
+                      <AffiliateLink partner={pickupHere.id} ctx={stopCtx(s.place.name)} page={path}>
+                        🚕 Airport pickup in {welcomePickup(stopCtx(s.place.name))?.city || s.place.name}
+                      </AffiliateLink>
+                    )}
                     {hotel && <AffiliateLink partner={hotel.id} ctx={{ city: s.place.name, country: c.name }} page={path}>🏨 Where to stay in {s.place.name}</AffiliateLink>}
                     {tours && <AffiliateLink partner={tours.id} ctx={{ city: s.place.name, country: c.name }} page={path}>🎟️ Find tours in {s.place.name}</AffiliateLink>}
+                    {more && <AffiliateLink partner={more.id} ctx={stopCtx(s.place.name)} page={path}>or on {more.label}</AffiliateLink>}
+                    {pass && <AffiliateLink partner={pass.id} ctx={stopCtx(s.place.name)} page={path}>🎫 {s.place.name} pass ({pass.label})</AffiliateLink>}
                   </p>
                 )}
               </li>
@@ -226,12 +240,13 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
           Per person, in US dollars, for stays, food, local transport and activities, using each place&apos;s typical daily budget. Add about {usd(plan.travelUsd[0])}–
           {usd(plan.travelUsd[1])} for travel between places. Flights to {c.name} aren&apos;t included. Prices are higher in busy months.
         </p>
-        {(esim || insurance) && (
+        {(esim || insurance || cars) && (
           <div className="rounded-2xl bg-sun-tint p-4 ring-1 ring-line">
             <p className="font-semibold text-brand">🧳 Before you go</p>
             <ul className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5">
               {esim && <li><AffiliateLink partner={esim.id} ctx={{ country: c.name }} page={path}>📶 Get a {c.name} eSIM ({esim.label})</AffiliateLink></li>}
               {insurance && <li><AffiliateLink partner={insurance.id} ctx={{ country: c.name }} page={path}>🛟 Travel insurance ({insurance.label})</AffiliateLink></li>}
+              {cars && <li><AffiliateLink partner={cars.id} ctx={{ city: firstStop, country: c.name }} page={path}>🚗 Car hire in {c.name} ({cars.label})</AffiliateLink></li>}
             </ul>
           </div>
         )}
@@ -297,7 +312,11 @@ async function CityPage({ c, h }: { c: Country; h: Highlight }) {
   const enabled = enabledPartnerIds();
   const area = areaOf(c.iso2);
   const hotel = pickPartner("hotel", area, enabled);
-  const tours = pickPartner("tours", area, enabled, { city: h.name, country: c.name });
+  const hereCtx = { city: h.name, country: c.name };
+  const [tours, moreTours] = pickPartners("tours", area, enabled, hereCtx);
+  const pass = pickPartner("passes", area, enabled, hereCtx);
+  const pickup = pickPartner("transfers", area, enabled, hereCtx);
+  const cars = pickPartner("cars", area, enabled, hereCtx);
 
   const jsonLd = [
     {
@@ -426,15 +445,19 @@ async function CityPage({ c, h }: { c: Country; h: Highlight }) {
         <TopTours c={c} h={h} path={path} />
       </Suspense>
 
-      {(hotel || tours || tip?.stay) && (
+      {(hotel || tours || pass || pickup || cars || tip?.stay) && (
         <section aria-labelledby="stay" className="space-y-3">
           <h2 id="stay" className="font-display text-2xl font-bold text-brand sm:text-3xl">Where to stay in {h.name}</h2>
           {tip?.stay && <p className="text-lg">{tip.stay}</p>}
           <p className="flex flex-wrap gap-x-5 gap-y-1">
             {hotel && <AffiliateLink partner={hotel.id} ctx={{ city: h.name, country: c.name }} page={path}>🏨 Hotels in {h.name} ({hotel.label})</AffiliateLink>}
             {tours && <AffiliateLink partner={tours.id} ctx={{ city: h.name, country: c.name }} page={path}>🎟️ More tours in {h.name} ({tours.label})</AffiliateLink>}
+            {moreTours && <AffiliateLink partner={moreTours.id} ctx={hereCtx} page={path}>🎟️ Tours on {moreTours.label}</AffiliateLink>}
+            {pass && <AffiliateLink partner={pass.id} ctx={hereCtx} page={path}>🎫 {h.name} attraction pass ({pass.label})</AffiliateLink>}
+            {pickup && <AffiliateLink partner={pickup.id} ctx={hereCtx} page={path}>🚕 Airport pickup in {welcomePickup(hereCtx)?.city || h.name} ({pickup.label})</AffiliateLink>}
+            {cars && <AffiliateLink partner={cars.id} ctx={hereCtx} page={path}>🚗 Car hire near {h.name} ({cars.label})</AffiliateLink>}
           </p>
-          {(hotel || tours) && <AffiliateDisclosure />}
+          {(hotel || tours || pass || pickup || cars) && <AffiliateDisclosure />}
         </section>
       )}
 

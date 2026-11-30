@@ -121,6 +121,6 @@ describe("Travelpayouts links", () => {
     expect(pickPartner("tours", "other", on, { city: "Queenstown" })?.id).toBe("tiqets");
   });
   it("pending partners stay off without a link", () => {
-    for (const id of ["getyourguide", "booking", "agoda", "tripcom", "omio", "12go", "hostelworld", "discovercars"]) expect(on).not.toContain(id);
+    for (const id of ["getyourguide", "booking", "agoda", "tripcom", "omio", "12go", "hostelworld", "economybookings"]) expect(on).not.toContain(id);
   });
 });

@@ -15,7 +15,7 @@ import { PinButton } from "@/components/guide/PinButton";
 import { shareMetadata } from "@/lib/guide/share-card";
 import { itineraryLengths, itineraryPath } from "@/lib/guide/itineraries";
 import { cityPath, hasCityPages } from "@/lib/guide/cities";
-import { areaOf, enabledPartnerIds, pickPartner } from "@/lib/affiliates";
+import { areaOf, enabledPartnerIds, pickPartner, pickPartners, welcomePickup } from "@/lib/affiliates";
 import { AffiliateDisclosure, AffiliateLink } from "@/components/affiliate/AffiliateLink";
 
 // Rendered per request (the site layout reads the sign-in cookie, so this page can't be statically cached).
@@ -85,13 +85,19 @@ export default async function GuidePage({ params }: Props) {
   const area = areaOf(c.iso2);
   const hotel = pickPartner("hotel", area, enabled);
   // tours are picked per place: some partners (Tiqets) only have pages for certain cities
-  const toursFor = (city: string) => pickPartner("tours", area, enabled, { city, country: c.name });
-  const anyTours = c.highlights.some((h) => toursFor(h.name));
+  const toursFor = (city: string) => pickPartners("tours", area, enabled, { city, country: c.name });
+  const passFor = (city: string) => pickPartner("passes", area, enabled, { city, country: c.name });
+  const anyTours = c.highlights.some((h) => toursFor(h.name).length || passFor(h.name));
   const tickets = pickPartner("transport", area, enabled);
   const esim = pickPartner("esim", area, enabled, { country: c.name });
   const insurance = pickPartner("insurance", area, enabled);
+  // arriving: airport pickup where most travellers land (the gateway, else the first top place)
+  const arrival = c.gateway ?? c.highlights[0]?.name;
+  const pickup = arrival ? pickPartner("transfers", area, enabled, { city: arrival, country: c.name }) : null;
+  const pickupCity = arrival ? welcomePickup({ city: arrival, country: c.name })?.city || arrival : "";
+  const cars = pickPartner("cars", area, enabled, { city: arrival, country: c.name });
   // the disclosure goes once, under the first section that shows a partner link (sections in page order)
-  const firstLinks = hotel ? "days" : esim || insurance ? "cost" : anyTours ? "places" : tickets && trains.length ? "trains" : null;
+  const firstLinks = hotel ? "days" : esim || insurance || pickup || cars ? "cost" : anyTours ? "places" : tickets && trains.length ? "trains" : null;
 
   return (
     <article className="mx-auto max-w-4xl space-y-10">
@@ -209,7 +215,7 @@ export default async function GuidePage({ params }: Props) {
           Approximate per-person averages in US dollars, covering stay, food, local transport and activities. Flights to {c.name} aren&apos;t included. Prices
           are higher in busy months.
         </p>
-        {(esim || insurance) && (
+        {(esim || insurance || pickup || cars) && (
           <div className="rounded-2xl bg-sun-tint p-4 ring-1 ring-line">
             <p className="font-semibold text-brand">🧳 Before you go</p>
             <ul className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5">
@@ -218,6 +224,12 @@ export default async function GuidePage({ params }: Props) {
               )}
               {insurance && (
                 <li><AffiliateLink partner={insurance.id} ctx={{ country: c.name }} page={page}>🛟 Travel insurance ({insurance.label})</AffiliateLink></li>
+              )}
+              {pickup && (
+                <li><AffiliateLink partner={pickup.id} ctx={{ city: arrival, country: c.name }} page={page}>🚕 Airport pickup in {pickupCity} ({pickup.label})</AffiliateLink></li>
+              )}
+              {cars && (
+                <li><AffiliateLink partner={cars.id} ctx={{ city: arrival, country: c.name }} page={page}>🚗 Car hire in {c.name} ({cars.label})</AffiliateLink></li>
               )}
             </ul>
           </div>
@@ -241,10 +253,13 @@ export default async function GuidePage({ params }: Props) {
               <p className="text-sm text-muted">{h.blurb}</p>
               <p className="mt-1 text-xs text-muted">Suggested: {h.days} {h.days === 1 ? "day" : "days"}</p>
               {(() => {
-                const tours = toursFor(h.name);
-                return tours ? (
-                  <p className="mt-2">
-                    <AffiliateLink partner={tours.id} ctx={{ city: h.name, country: c.name }} page={page}>🎟️ Find tours in {h.name}</AffiliateLink>
+                const [tours, more] = toursFor(h.name);
+                const pass = passFor(h.name);
+                return tours || pass ? (
+                  <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                    {tours && <AffiliateLink partner={tours.id} ctx={{ city: h.name, country: c.name }} page={page}>🎟️ Find tours in {h.name}</AffiliateLink>}
+                    {more && <AffiliateLink partner={more.id} ctx={{ city: h.name, country: c.name }} page={page}>or on {more.label}</AffiliateLink>}
+                    {pass && <AffiliateLink partner={pass.id} ctx={{ city: h.name, country: c.name }} page={page}>🎫 {pass.label} pass</AffiliateLink>}
                   </p>
                 ) : null;
               })()}

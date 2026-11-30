@@ -22,7 +22,7 @@ export default async function TripPage({
     supabase.from("bookings").select("*").eq("trip_id", id).order("start_at"),
     // trip_stops exists after migration 002; older databases just return an error → no stops
     supabase.from("trip_stops").select("*").eq("trip_id", id).order("position"),
-    supabase.from("profiles").select("pace").eq("user_id", user!.id).maybeSingle(),
+    supabase.from("profiles").select("pace, home_country").eq("user_id", user!.id).maybeSingle(),
   ]);
   const pace = (["slow", "balanced", "packed"] as const).find((p) => p === profile?.pace) ?? "balanced";
 
@@ -35,6 +35,7 @@ export default async function TripPage({
       autoGenerate={generate === "1" && trip.status === "draft"}
       pace={pace}
       partners={enabledPartnerIds()}
+      homeCountry={(profile?.home_country as string | null | undefined) ?? null}
     />
   );
 }
