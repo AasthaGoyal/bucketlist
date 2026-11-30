@@ -18,6 +18,7 @@ import { tourRow } from "@/lib/tour-picks";
 import { TripCover } from "./TripCover";
 import { ShareButton } from "./ShareButton";
 import { BookYourTrip } from "./BookYourTrip";
+import { track } from "@/lib/analytics";
 import type { CardActions } from "./ItineraryCard";
 
 const LOADING_LINES = [
@@ -117,6 +118,9 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
     await reload();
     setProgress(null);
     setGenerating(false);
+    if (results.length > failed.length) {
+      track("itinerary_generated", { days: trip.days, stops: Math.max(1, ordered.length), smart_rules: usedFallback });
+    }
     if (failed.length) flash(`😕 Couldn't build ${failed.map((f) => f.name).join(", ")}: ${failed[0].json.error ?? "please try again"}`);
     else if (usedFallback) flash("🧭 Built with smart rules (AI busy or limit reached). Regenerate later for AI picks.");
     router.replace(`/trips/${trip.id}`);

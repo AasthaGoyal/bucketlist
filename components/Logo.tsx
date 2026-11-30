@@ -30,7 +30,7 @@ export function Wordmark({ className, stroke = 3.5 }: { className?: string; stro
 }
 
 /** The full colourful logo artwork (background removed), big, gently floating in the sky. */
-export function LogoArt({ className, priority }: { className?: string; priority?: boolean }) {
+export function LogoArt({ className, priority, sizes = "(min-width: 768px) 500px, (min-width: 640px) 384px, 288px" }: { className?: string; priority?: boolean; sizes?: string }) {
   return (
     <Image
       src="/brand/bucketlist-logo-cutout-720.png"
@@ -38,6 +38,9 @@ export function LogoArt({ className, priority }: { className?: string; priority?
       width={720}
       height={720}
       priority={priority}
+      fetchPriority={priority ? "high" : undefined}
+      // how wide it's shown: without this, phones download the 1920px version
+      sizes={sizes}
       className={clsx("h-auto w-full drop-shadow-[0_18px_24px_rgba(11,58,126,0.25)] motion-safe:animate-[float_6s_ease-in-out_infinite]", className)}
     />
   );

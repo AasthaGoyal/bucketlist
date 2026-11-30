@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { Country, Highlight } from "@/lib/guide/destinations";
 import { flag } from "@/lib/guide/search";
-import { inspoPhoto } from "@/lib/inspiration";
+import { HERO_SIZES, inspoPhoto, inspoSrcSet } from "@/lib/inspiration";
 import { bestLabel } from "@/lib/climate";
 import { optionSummary } from "@/lib/transport";
 import { CONTENT_UPDATED, SITE_URL, bestMonthsFor, guideCountry, planHref, timingSentence, usd } from "@/lib/guide/guide-page";
@@ -151,7 +151,7 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
         {photo && (
           <div className="relative aspect-[16/9] sm:aspect-[21/9]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.url} alt={c.name} className="h-full w-full object-cover" />
+            <img src={photo.url} srcSet={inspoSrcSet(c.id, { hero: true })} alt={c.name} sizes={HERO_SIZES} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
             <a href={photo.page} target="_blank" rel="noopener noreferrer" className="absolute bottom-2 right-3 rounded-full bg-black/45 px-2 py-0.5 text-[11px] text-white">{photo.credit}</a>
           </div>
         )}
@@ -322,7 +322,7 @@ async function CityPage({ c, h }: { c: Country; h: Highlight }) {
         {photo && (
           <div className="relative aspect-[16/9] sm:aspect-[21/9]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.url} alt={`${h.name}, ${c.name}`} className="h-full w-full object-cover" />
+            <img src={photo.url} srcSet={`${photo.small} 640w, ${photo.url} 1280w`} alt={`${h.name}, ${c.name}`} sizes={HERO_SIZES} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
             <a href={photo.page} target="_blank" rel="noopener noreferrer" className="absolute bottom-2 right-3 rounded-full bg-black/45 px-2 py-0.5 text-[11px] text-white">{photo.credit}</a>
           </div>
         )}

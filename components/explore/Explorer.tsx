@@ -16,6 +16,7 @@ import { LegRow } from "./LegRow";
 import { chosenOption, railPassTips, type Leg as TransportLeg } from "@/lib/transport";
 import { fmtDuration, fmtMoney } from "@/lib/itinerary";
 import dynamic from "next/dynamic";
+import { track } from "@/lib/analytics";
 
 const RouteMap = dynamic(() => import("./RouteMap").then((m) => m.RouteMap), {
   ssr: false,
@@ -62,6 +63,13 @@ export function Explorer({ initialIds, defaultTier, defaultCurrency, signedIn = 
     io.observe(el);
     return () => io.disconnect();
   });
+  // plan_started: once per visit, as soon as the plan has its first destination (incl. "Plan this trip" from a guide)
+  const planStarted = useRef(false);
+  useEffect(() => {
+    if (planStarted.current || !dests.length) return;
+    planStarted.current = true;
+    track("plan_started", { destinations: dests.length, signed_in: signedIn });
+  }, [dests.length, signedIn]);
   const requested = useRef(new Set<string>());
   const [restored, setRestored] = useState(false);
 

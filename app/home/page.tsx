@@ -3,7 +3,7 @@ import { getUser } from "@/lib/supabase/server";
 import type { TripRow, TripStopRow } from "@/lib/schemas";
 import { LOCALE, defaultTripTitle, tripPhase } from "@/lib/itinerary";
 import { COUNTRIES } from "@/lib/guide/destinations";
-import { INSPO, inspoPhoto, monthName, perfectIn, quoteFor, whyItFits } from "@/lib/inspiration";
+import { INSPO, inspoPhoto, inspoSrcSet, monthName, perfectIn, quoteFor, whyItFits } from "@/lib/inspiration";
 import { bestLabel } from "@/lib/climate";
 import { flag } from "@/lib/guide/search";
 import { photoFor } from "@/lib/photos";
@@ -187,6 +187,7 @@ function slideFor(id: string, k: number): Slide {
     code: c.code,
     flag: flag(c.iso2),
     img: photo.url,
+    srcSet: inspoSrcSet(id),
     credit: photo.credit,
     page: photo.page,
     best: bestLabel(i.best),

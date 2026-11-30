@@ -207,6 +207,21 @@ export function monthName(m: number) {
   return ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m] ?? MONTHS[m];
 }
 
+/** Guide page heroes are at most max-w-4xl (896px) wide; on phones they're full width. */
+export const HERO_SIZES = "(min-width: 896px) 896px, 100vw";
+
+/** srcset for a guide country's photo, so phones download a phone-sized file (≈60 KB, not ≈400 KB). */
+export function inspoSrcSet(id: string, opts: { hero?: boolean } = {}): string | undefined {
+  const u = (UNSPLASH as Record<string, UnsplashPick | undefined>)[id];
+  // Unsplash resizes to any width: phone steps at lower quality (looks the same on a phone, far fewer bytes).
+  // Guide headers are a wide strip, so they're cropped to 16:9 at the source instead of downloading the full photo.
+  if (u) return [480, 720, 960, 1280].map((w) => `${unsplashUrl(u.raw, w, opts.hero ? 60 : 65, opts.hero ? "16:9" : undefined)} ${w}w`).join(", ");
+  const ws = [500, 960, 1280] as const;
+  const urls = ws.map((w) => inspoPhoto(id, w)?.url);
+  if (urls.some((u) => !u) || new Set(urls).size < ws.length) return undefined; // e.g. a small Wikimedia original
+  return urls.map((u, k) => `${u} ${ws[k]}w`).join(", ");
+}
+
 /** Photo for a guide country at (up to) `width`: the hand-checked Unsplash pick, else the Wikimedia one. */
 export function inspoPhoto(id: string, width: 500 | 960 | 1280 = 1280): CommonsPhoto | null {
   const u = (UNSPLASH as Record<string, UnsplashPick | undefined>)[id];

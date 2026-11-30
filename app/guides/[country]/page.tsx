@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { COUNTRIES } from "@/lib/guide/destinations";
 import { flag } from "@/lib/guide/search";
-import { INSPO, inspoPhoto } from "@/lib/inspiration";
+import { HERO_SIZES, INSPO, inspoPhoto, inspoSrcSet } from "@/lib/inspiration";
 import { MONTHS, bestLabel } from "@/lib/climate";
 import {
   SITE_URL, guideUpdated, bestMonthsFor, climatePoint, guideFaqs, guideCountry, guideDescription, guideTitle, planHref, regionOf, relatedCountries,
@@ -106,7 +106,7 @@ export default async function GuidePage({ params }: Props) {
         {photo && (
           <div className="relative aspect-[16/9] sm:aspect-[21/9]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.url} alt={inspo ? `${inspo.spot}, ${c.name}` : c.name} className="h-full w-full object-cover" />
+            <img src={photo.url} srcSet={inspoSrcSet(c.id, { hero: true })} alt={inspo ? `${inspo.spot}, ${c.name}` : c.name} sizes={HERO_SIZES} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
             <a href={photo.page} target="_blank" rel="noopener noreferrer" className="absolute bottom-2 right-3 rounded-full bg-black/45 px-2 py-0.5 text-[11px] text-white">
               {photo.credit}
             </a>

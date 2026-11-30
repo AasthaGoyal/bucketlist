@@ -6,13 +6,16 @@ import { Footer } from "@/components/Footer";
 import { FeedbackButton } from "@/components/FeedbackButton";
 import { NativeShell } from "@/components/native/NativeShell";
 import { Analytics } from "@vercel/analytics/next";
+import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
+import { gaBootstrap, gaMeasurementId } from "@/lib/analytics";
 import { getUser } from "@/lib/supabase/server";
+import { preconnect } from "react-dom";
 
 // Fraunces: warm editorial serif for headings · Geist: everything you read or press
 const display = Fraunces({ variable: "--font-display", subsets: ["latin"], axes: ["opsz"] });
 const body = Geist({ variable: "--font-body", subsets: ["latin"] });
 // Caveat: handwritten captions on postcards only
-const hand = Caveat({ variable: "--font-hand", subsets: ["latin"], weight: ["600", "700"] });
+const hand = Caveat({ variable: "--font-hand", subsets: ["latin"], weight: ["600", "700"], preload: false }); // not preloaded: only on postcards, below the fold
 
 // viewportFit "cover" lets the phone app draw edge to edge; safe-area padding in globals.css keeps content clear of the notch
 export const viewport = { colorScheme: "light", themeColor: "#74c3fb", viewportFit: "cover" as const };
@@ -27,6 +30,9 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // hero photos come from Unsplash: open the connection while the HTML is still arriving
+  preconnect("https://images.unsplash.com");
+  const gaId = gaMeasurementId();
   const { supabase, user } = await getUser();
   let profile: { name: string | null } | null = null;
   if (user) {
@@ -51,6 +57,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Footer signedIn={!!user} />
         <FeedbackButton signedIn={!!user} />
         <Analytics />
+        {gaId && (
+          <>
+            <script dangerouslySetInnerHTML={{ __html: gaBootstrap(gaId) }} />
+            <GoogleAnalytics id={gaId} />
+          </>
+        )}
         <NativeShell />
       </body>
     </html>

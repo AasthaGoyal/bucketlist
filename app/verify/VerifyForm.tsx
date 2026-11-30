@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { friendlyAuthError, isCodeComplete, isEmail, safeNext, withNext } from "@/lib/auth-validation";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { CodeInput } from "@/components/auth/CodeInput";
+import { track } from "@/lib/analytics";
 
 const RESEND_SECONDS = 60;
 
@@ -38,6 +39,7 @@ export function VerifyForm() {
       return setError(friendlyAuthError(error.message));
     }
     setState("done");
+    track("signup_completed", { method: "email" });
     setTimeout(() => {
       router.push(withNext("/onboarding", safeNext(params.get("next"))));
       router.refresh();

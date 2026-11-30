@@ -11,6 +11,8 @@ export type Slide = {
   code: string;
   flag: string;
   img: string;
+  /** optional srcset so phones get a phone-sized photo */
+  srcSet?: string;
   credit: string;
   page: string;
   best: string;
@@ -30,6 +32,20 @@ export function DreamSlideshow({ slides, onList = [], signedIn = true }: { slide
   const touchX = useRef<number | null>(null);
   const bucket = useBucket(onList);
   const n = slides.length;
+  // photos that may download: the shown one and the next, plus any already seen (so going back is instant)
+  // The next photo waits until the page has finished loading, so it never slows the first one.
+  const [ready, setReady] = useState<Set<number>>(() => new Set([0]));
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (document.readyState === "complete") return setLoaded(true);
+    const on = () => setLoaded(true);
+    window.addEventListener("load", on, { once: true });
+    return () => window.removeEventListener("load", on);
+  }, []);
+  useEffect(() => {
+    const want = loaded ? [i, (i + 1) % n] : [i];
+    setReady((r) => (want.every((k) => r.has(k)) ? r : new Set([...r, ...want])));
+  }, [i, n, loaded]);
 
   const go = useCallback((d: number) => setI((x) => (x + d + n) % n), [n]);
 
@@ -69,13 +85,16 @@ export function DreamSlideshow({ slides, onList = [], signedIn = true }: { slide
       }}
     >
       <div className="relative h-[460px] sm:h-[520px]">
-        {slides.map((sl, k) => (
+        {slides.map((sl, k) => ready.has(k) && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={sl.id}
             src={sl.img}
+            srcSet={sl.srcSet}
+            sizes="(min-width: 1152px) 1152px, 100vw"
             alt={`${sl.spot}, ${sl.country}`}
-            loading={k === 0 ? "eager" : "lazy"}
+            fetchPriority={k === 0 ? "high" : "low"}
+            decoding="async"
             className={clsx(
               "absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-[1200ms] ease-out",
               k === i ? "scale-100 opacity-100" : "scale-105 opacity-0",

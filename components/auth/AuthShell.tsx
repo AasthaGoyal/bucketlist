@@ -12,7 +12,7 @@ export function AuthShell({ emoji, title, subtitle, children, footer }: {
   return (
     <div className="mx-auto mt-4 w-full max-w-md sm:mt-8">
       <Link href="/" className="mx-auto flex w-fit flex-col items-center" aria-label="Bucketlist home">
-        <LogoArt priority className="!w-[130px] sm:!w-[150px]" />
+        <LogoArt priority sizes="150px" className="!w-[130px] sm:!w-[150px]" />
         <Wordmark className="-mt-1 text-3xl sm:text-4xl" stroke={4} />
       </Link>
       <div className="mb-6 mt-5 text-center">

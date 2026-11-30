@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { COUNTRIES } from "@/lib/guide/destinations";
-import { INSPO, inspoPhoto, quoteFor } from "@/lib/inspiration";
+import { INSPO, inspoPhoto, inspoSrcSet, quoteFor } from "@/lib/inspiration";
 import { bestLabel } from "@/lib/climate";
 import { flag } from "@/lib/guide/search";
 import { SITE_URL } from "@/lib/guide/guide-page";
@@ -53,7 +53,7 @@ export default async function Landing() {
     const c = COUNTRIES.find((x) => x.id === id)!;
     const i = INSPO[id];
     const p = inspoPhoto(id, 1280)!;
-    return { id, spot: i.spot, country: c.name, code: c.code, flag: flag(c.iso2), img: p.url, credit: p.credit, page: p.page, best: bestLabel(i.best), hook: i.hook, quote: quoteFor(k), planHref: `/explore?add=${id}` };
+    return { id, spot: i.spot, country: c.name, code: c.code, flag: flag(c.iso2), img: p.url, srcSet: inspoSrcSet(id), credit: p.credit, page: p.page, best: bestLabel(i.best), hook: i.hook, quote: quoteFor(k), planHref: `/explore?add=${id}` };
   });
 
   return (
