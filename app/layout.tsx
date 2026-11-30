@@ -10,6 +10,7 @@ import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import { gaBootstrap, gaMeasurementId } from "@/lib/analytics";
 import { getUser } from "@/lib/supabase/server";
 import { preconnect } from "react-dom";
+import { getPosts } from "@/lib/blog";
 
 // Fraunces: warm editorial serif for headings · Geist: everything you read or press
 const display = Fraunces({ variable: "--font-display", subsets: ["latin"], axes: ["opsz"] });
@@ -33,6 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // hero photos come from Unsplash: open the connection while the HTML is still arriving
   preconnect("https://images.unsplash.com");
   const gaId = gaMeasurementId();
+  const blogLive = getPosts().length > 0;
   const { supabase, user } = await getUser();
   let profile: { name: string | null } | null = null;
   if (user) {
@@ -52,9 +54,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // (e.g. style="isolation:isolate"), which React would otherwise flag as a mismatch.
     <html lang="en" suppressHydrationWarning>
       <body className={`${display.variable} ${body.variable} ${hand.variable} antialiased min-h-dvh`} suppressHydrationWarning>
-        {user && <Nav name={profile?.name ?? null} email={user.email ?? null} />}
+        {user && <Nav name={profile?.name ?? null} email={user.email ?? null} blog={blogLive} />}
         <main className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 sm:px-6">{children}</main>
-        <Footer signedIn={!!user} />
+        <Footer signedIn={!!user} blog={blogLive} />
         <FeedbackButton signedIn={!!user} />
         <Analytics />
         {gaId && (

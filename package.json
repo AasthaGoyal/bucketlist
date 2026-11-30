@@ -10,7 +10,8 @@
     "test": "vitest run",
     "seo:audit": "node scripts/seo-audit.ts",
     "postinstall": "node scripts/copy-maplibre-worker.mjs",
-    "predev": "node scripts/copy-maplibre-worker.mjs"
+    "predev": "node scripts/copy-maplibre-worker.mjs",
+    "blog:publish": "node --experimental-strip-types --no-warnings scripts/blog-publish.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
@@ -35,10 +36,13 @@
     "maplibre-gl": "^6.18.0",
     "motion": "^14.14.0",
     "next": "15.5.29",
+    "next-mdx-remote": "^6.0.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "remark-gfm": "^4.0.1",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2",
+    "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

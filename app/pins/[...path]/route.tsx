@@ -6,6 +6,8 @@ import { displayFont } from "@/lib/passport-image";
 import { inspoPhoto } from "@/lib/inspiration";
 import { shareCardFor, type ShareCard } from "@/lib/guide/share-card";
 import { cityPhoto } from "@/lib/guide/city-extras";
+import { getPost, heroPhoto } from "@/lib/blog";
+import { guideCountry } from "@/lib/guide/guide-page";
 
 /**
  * Share images for guide, itinerary and city pages:
@@ -21,7 +23,17 @@ let logoData: Promise<string> | null = null;
 const logo = () =>
   (logoData ??= readFile(join(process.cwd(), "public/brand/bucketlist-logo-cutout-160.png")).then((b) => `data:image/png;base64,${b.toString("base64")}`));
 
+/** "blog/<slug>" → a card for a published post (title + reading time), else null. */
+function blogCard(path: string): ShareCard | null {
+  const m = path.match(/^blog\/([a-z0-9-]+)$/);
+  const p = m ? getPost(m[1]) : null;
+  const c = p ? guideCountry(p.country) : null;
+  if (!p || !c) return null;
+  return { eyebrow: `${c.name} · travel blog`, title: p.title, facts: `${p.readingMinutes} min read`, best: null, path: `/blog/${p.slug}`, kind: "blog", country: c, city: null, photo: heroPhoto(p)?.url ?? null };
+}
+
 async function photoUrl(card: ShareCard): Promise<string | null> {
+  if (card.photo) return card.photo;
   if (card.city) return (await cityPhoto(card.country, card.city))?.url ?? inspoPhoto(card.country.id, 1280)?.url ?? null;
   return inspoPhoto(card.country.id, 1280)?.url ?? null;
 }
@@ -31,7 +43,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
   if (format !== "pin" && format !== "og") return new Response("Not found", { status: 404 });
   const joined = rest.join("/");
   if (!joined.endsWith(".png")) return new Response("Not found", { status: 404 });
-  const card = shareCardFor(joined.slice(0, -4));
+  const key = joined.slice(0, -4);
+  const card = key.startsWith("blog/") ? blogCard(key) : shareCardFor(key);
   if (!card) return new Response("Not found", { status: 404 });
 
   const [photo, font, mark] = await Promise.all([photoUrl(card), displayFont(), logo()]);
@@ -45,10 +58,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
         <div style={{ display: "flex", width: pin ? "100%" : 600, height: pin ? 900 : "100%", background: "#74c3fb" }}>
           {photo && <img src={photo} width={pin ? 1000 : 600} height={pin ? 900 : 630} style={{ objectFit: "cover" }} alt="" />}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flexGrow: 1, padding: pin ? "48px 64px 56px" : "48px 52px" }}>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flexGrow: 1, width: pin ? 1000 : 600, padding: pin ? "48px 64px 56px" : "48px 52px" }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ fontSize: pin ? 34 : 28, fontWeight: 700, textTransform: "uppercase", letterSpacing: 2, color: "#2f6fb8" }}>{card.eyebrow}</div>
-            <div style={{ fontFamily: display, fontSize: card.title.length > 14 ? (pin ? 84 : 64) : pin ? 112 : 80, fontWeight: 700, lineHeight: 1.02, marginTop: 10 }}>{card.title}</div>
+            <div style={{ fontFamily: display, fontSize: card.title.length > 40 ? (pin ? 64 : 40) : card.title.length > 14 ? (pin ? 84 : 64) : pin ? 112 : 80, fontWeight: 700, lineHeight: 1.02, marginTop: 10 }}>{card.title}</div>
             <div style={{ fontSize: pin ? 40 : 32, marginTop: 22, color: "#0e2240" }}>{card.facts}</div>
             {card.best && <div style={{ fontSize: pin ? 34 : 28, marginTop: 10, color: "#2a7a4b" }}>{card.best}</div>}
           </div>

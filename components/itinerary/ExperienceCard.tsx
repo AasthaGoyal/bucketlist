@@ -28,7 +28,7 @@ export function ExperienceCard({ exp, compact, children, className }: { exp: Exp
         <a
           href={outHrefForUrl("viator", exp.url, "/trips/itinerary")}
           target="_blank"
-          rel="sponsored noopener"
+          rel="sponsored nofollow noopener"
           onPointerDown={(e) => e.stopPropagation()}
           className="mt-auto pt-1 text-xs font-semibold text-brand underline underline-offset-2"
         >

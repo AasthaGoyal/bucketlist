@@ -156,7 +156,7 @@ export const PARTNERS: Partner[] = [
 export const AFFILIATE_DISCLOSURE = "Some links earn us a small commission at no extra cost to you.";
 
 /** Every affiliate <a> gets these. */
-export const AFFILIATE_LINK_PROPS = { rel: "sponsored noopener", target: "_blank" } as const;
+export const AFFILIATE_LINK_PROPS = { rel: "sponsored nofollow noopener", target: "_blank" } as const;
 
 const ASIA = new Set(["KR", "SG", "TH", "VN", "ID", "MY", "PH", "KH", "LA", "MM", "TW", "HK", "MO", "CN", "IN", "LK", "NP", "MV", "BT", "BD"]);
 const EUROPE = new Set([

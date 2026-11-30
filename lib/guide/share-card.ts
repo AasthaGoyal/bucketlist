@@ -16,7 +16,9 @@ export type ShareCard = {
   best: string | null;
   /** page path the card is for */
   path: string;
-  kind: "guide" | "itinerary" | "city";
+  kind: "guide" | "itinerary" | "city" | "blog";
+  /** a specific photo (blog posts); otherwise the country/city photo */
+  photo?: string | null;
   country: Country;
   city: Highlight | null;
 };

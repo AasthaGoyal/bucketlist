@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AFFILIATE_DISCLOSURE, AFFILIATE_LINK_PROPS, outHref, type LinkContext } from "@/lib/affiliates";
 
-/** A partner link: always through /api/out, always rel="sponsored noopener" + new tab. Works in server and client components. */
+/** A partner link: always through /api/out, always rel="sponsored nofollow noopener" + new tab. Works in server and client components. */
 export function AffiliateLink({ partner, ctx, page, children, className }: {
   partner: string;
   ctx: LinkContext;

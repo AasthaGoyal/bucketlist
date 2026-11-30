@@ -117,7 +117,7 @@ export function CardBody({ item, currency, color, busy, actions, dragProps, over
               {...noDrag}
               href={outHrefForUrl("viator", item.booking_url, "/trips/itinerary")}
               target="_blank"
-              rel="sponsored noopener"
+              rel="sponsored nofollow noopener"
               className="mt-2 inline-flex items-center gap-1 rounded-full bg-sun px-3 py-1 text-xs font-bold text-on-sun shadow-sm hover:brightness-105"
             >
               Book on Viator ↗

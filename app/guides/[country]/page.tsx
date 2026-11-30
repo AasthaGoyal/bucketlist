@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { postsForCountry } from "@/lib/blog";
+import { PostCard } from "@/components/blog/BlogList";
 import { notFound } from "next/navigation";
 import { COUNTRIES } from "@/lib/guide/destinations";
 import { flag } from "@/lib/guide/search";
@@ -49,6 +51,7 @@ export default async function GuidePage({ params }: Props) {
   const route = suggestedRoute(c);
   const trains = scenicRoutesIn(c);
   const related = relatedCountries(c);
+  const articles = postsForCountry(c.id, 3);
   const notes = Object.entries(c.notes ?? {}).sort(([a], [b]) => Number(a) - Number(b));
   const point = climatePoint(c);
   const faqs = guideFaqs(c, climate);
@@ -312,6 +315,13 @@ export default async function GuidePage({ params }: Props) {
           ))}
         </div>
       </section>
+
+      {articles.length > 0 && (
+        <section aria-labelledby="articles" className="space-y-3">
+          <h2 id="articles" className="font-display text-2xl font-bold text-brand sm:text-3xl">Related articles</h2>
+          <ul className="grid gap-4 sm:grid-cols-3">{articles.map((p) => <PostCard key={p.slug} p={p} />)}</ul>
+        </section>
+      )}
 
       <section className="rounded-3xl bg-sun-tint p-6 text-center sm:p-10">
         <h2 className="font-display text-2xl font-bold text-brand sm:text-3xl">Plan your {c.name} trip in minutes</h2>

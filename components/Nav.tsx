@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/map", label: "Dream", emoji: "🗺️", match: ["/map"] },
   { href: "/explore", label: "Explore", emoji: "🧭", match: ["/explore"] },
   { href: "/trips", label: "Trips", emoji: "🧳", match: ["/trips"] },
+  { href: "/blog", label: "Blog", emoji: "✍️", match: ["/blog"] },
 ];
 
 export function initials(name: string | null | undefined, email: string | null | undefined) {
@@ -20,7 +21,9 @@ export function initials(name: string | null | undefined, email: string | null |
   return ((parts[0]?.[0] ?? "?") + (parts[1]?.[0] ?? "")).toUpperCase();
 }
 
-export function Nav({ name, email }: { name: string | null; email: string | null }) {
+export function Nav({ name, email, blog = false }: { name: string | null; email: string | null; blog?: boolean }) {
+  // the Blog tab appears once the first post is published
+  const links = blog ? LINKS : LINKS.filter((l) => l.href !== "/blog");
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -54,7 +57,7 @@ export function Nav({ name, email }: { name: string | null; email: string | null
 
           {/* sections: top bar on larger screens */}
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-            {LINKS.map((l) => (
+            {links.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
@@ -106,7 +109,7 @@ export function Nav({ name, email }: { name: string | null; email: string | null
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
         <div className="mx-auto grid max-w-md grid-cols-4">
-          {LINKS.map((l) => {
+          {links.map((l) => {
             const on = isActive(l.match);
             return (
               <Link
