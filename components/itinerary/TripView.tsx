@@ -106,7 +106,7 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
       const json = await res.json().catch(() => ({}));
       mark(i, res.ok ? "done" : "error");
       if (res.ok) await reload();
-      return { ok: res.ok, json, name: job.name };
+      return { ok: res.ok, status: res.status, json, name: job.name };
     });
 
     const failed = results.filter((r) => !r.ok);
@@ -121,7 +121,10 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
     if (results.length > failed.length) {
       track("itinerary_generated", { days: trip.days, stops: Math.max(1, ordered.length), smart_rules: usedFallback });
     }
-    if (failed.length) flash(`😕 Couldn't build ${failed.map((f) => f.name).join(", ")}: ${failed[0].json.error ?? "please try again"}`);
+    // daily limit (429): every stop gets the same friendly message, so show it once without the list of stops
+    const limited = failed.find((f) => f.status === 429 && f.json.error);
+    if (limited) flash(`😕 ${limited.json.error}`);
+    else if (failed.length) flash(`😕 Couldn't build ${failed.map((f) => f.name).join(", ")}: ${failed[0].json.error ?? "please try again"}`);
     else if (usedFallback) flash("🧭 Built with smart rules (AI busy or limit reached). Regenerate later for AI picks.");
     router.replace(`/trips/${trip.id}`);
   }
