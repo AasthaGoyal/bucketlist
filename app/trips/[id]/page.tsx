@@ -15,15 +15,16 @@ export default async function TripPage({
   const { generate } = await searchParams;
   const { supabase, user } = await getUser();
 
-  const { data: trip } = await supabase.from("trips").select("*").eq("id", id).single<TripRow>();
-  if (!trip) notFound();
-  const [{ data: items }, { data: bookings }, { data: stops }, { data: profile }] = await Promise.all([
+  // all at once (each query is a round trip); the trip decides whether the rest is shown
+  const [{ data: trip }, { data: items }, { data: bookings }, { data: stops }, { data: profile }] = await Promise.all([
+    supabase.from("trips").select("*").eq("id", id).single<TripRow>(),
     supabase.from("itinerary_items").select("*").eq("trip_id", id).order("day_index").order("sort_order"),
     supabase.from("bookings").select("*").eq("trip_id", id).order("start_at"),
     // trip_stops exists after migration 002; older databases just return an error → no stops
     supabase.from("trip_stops").select("*").eq("trip_id", id).order("position"),
     supabase.from("profiles").select("pace, home_country").eq("user_id", user!.id).maybeSingle(),
   ]);
+  if (!trip) notFound();
   const pace = (["slow", "balanced", "packed"] as const).find((p) => p === profile?.pace) ?? "balanced";
 
   return (
