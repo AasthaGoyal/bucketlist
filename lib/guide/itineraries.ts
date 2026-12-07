@@ -9,6 +9,7 @@ import { km, orderRoute } from "../route";
 import { chosenOption, legBetween, type LegOption } from "../transport";
 import { bestLabel, type ClimateSummary } from "../climate";
 import { SEO_DESC_MAX, SEO_TITLE_MAX, bestMonthsFor, relatedCountries, usd, type Faq } from "./guide-page";
+import { PAGE_OVERRIDES, pageKey } from "./itinerary-extras";
 
 /** The 10 most-searched countries get itinerary pages (from the brief). */
 export const ITINERARY_COUNTRY_IDS = ["japan", "italy", "thailand", "france", "spain", "greece", "switzerland", "vietnam", "portugal", "new-zealand"];
@@ -56,6 +57,8 @@ export type ItineraryPlan = {
   travelUsd: [number, number];
   /** places from the guide that didn't fit */
   skipped: Highlight[];
+  /** set when the route starts away from the gateway (fly in to `start`, home from `flyHomeFrom`) */
+  openJaw: { start: string; flyHomeFrom: string } | null;
 };
 
 /**
@@ -68,6 +71,7 @@ export function planItinerary(c: Country, n: number): ItineraryPlan {
   let left = n;
   for (const h of ordered) {
     if (left <= 0) break;
+    if (LEAVE_OUT[c.id]?.includes(h.name)) continue;
     if (h.days > left && picked.length) continue; // doesn't fit: try a shorter one
     const d = Math.min(h.days, left);
     picked.push({ place: h, days: d });
@@ -76,10 +80,48 @@ export function planItinerary(c: Country, n: number): ItineraryPlan {
   for (let i = 0; left > 0 && picked.length; i = (i + 1) % picked.length, left--) picked[i].days += 1;
 
   const gateway = picked.find((p) => p.place.name === c.gateway)?.place ?? picked[0]?.place;
-  const route = travelOrder(picked, gateway);
+  let stops = toStops(c, travelOrder(picked, gateway));
+  let openJaw: ItineraryPlan["openJaw"] = null;
+  const alt = OPEN_JAW[c.id];
+  const altStart = alt && picked.find((p) => p.place.name === alt.start)?.place;
+  if (alt && altStart && longestLegMin(stops) > OPEN_JAW_AFTER_MIN) {
+    const other = toStops(c, travelOrder(picked, altStart));
+    if (longestLegMin(other) < longestLegMin(stops)) {
+      stops = other;
+      openJaw = { start: alt.start, flyHomeFrom: alt.flyHomeFrom };
+    }
+  }
 
+  const totals = [0, 1, 2].map((t) => stops.reduce((sum, s) => sum + (s.place.dailyUsd ?? c.dailyUsd)[t] * s.days, 0)) as Tiers;
+  const travelUsd = stops.reduce<[number, number]>((r, s) => (s.arrival ? [r[0] + s.arrival.costUsd[0], r[1] + s.arrival.costUsd[1]] : r), [0, 0]);
+  const skipped = c.highlights.filter((h) => !stops.some((s) => s.place.name === h.name));
+  return { country: c, days: n, stops, totals, travelUsd, skipped, openJaw };
+}
+
+/** The longest single travel leg, in minutes. */
+export const longestLegMin = (stops: PlannedStop[]) => Math.max(0, ...stops.map((s) => s.arrival?.durationMin ?? 0));
+
+/**
+ * Countries where, if the usual route from the gateway has a leg over 5 hours, starting at the other end works
+ * better (fly in to one city and home from another). Portugal: Porto → Lisbon & Sintra → Algarve, home from Faro,
+ * instead of a near 6-hour train from the Algarve back up to Porto.
+ */
+export const OPEN_JAW: Record<string, { start: string; flyHomeFrom: string }> = {
+  portugal: { start: "Porto", flyHomeFrom: "Faro" },
+};
+const OPEN_JAW_AFTER_MIN = 300;
+
+/**
+ * Places left out of the ready-made itineraries because they're a detour, not on the one-way route. Vietnam: Sapa
+ * is a return trip from Hanoi (the direct Sapa → Ha Long bus is about 8 hours), so the itinerary skips it.
+ */
+export const LEAVE_OUT: Record<string, string[]> = {
+  vietnam: ["Sapa"],
+};
+
+function toStops(c: Country, route: { place: Highlight; days: number }[]): PlannedStop[] {
   let day = 1;
-  const stops: PlannedStop[] = route.map((p, i) => {
+  return route.map((p, i) => {
     const prev = route[i - 1];
     const arrival = prev
       ? (() => {
@@ -94,11 +136,6 @@ export function planItinerary(c: Country, n: number): ItineraryPlan {
     day += p.days;
     return s;
   });
-
-  const totals = [0, 1, 2].map((t) => stops.reduce((sum, s) => sum + (s.place.dailyUsd ?? c.dailyUsd)[t] * s.days, 0)) as Tiers;
-  const travelUsd = stops.reduce<[number, number]>((r, s) => (s.arrival ? [r[0] + s.arrival.costUsd[0], r[1] + s.arrival.costUsd[1]] : r), [0, 0]);
-  const skipped = c.highlights.filter((h) => !stops.some((s) => s.place.name === h.name));
-  return { country: c, days: n, stops, totals, travelUsd, skipped };
 }
 
 /** A 1-day place this close to a bigger stop is visited from it (Sintra from Lisbon, Milford Sound from Queenstown). */
@@ -133,12 +170,14 @@ const listNames = (names: string[]) => (names.length <= 1 ? names.join("") : `${
 /** The page-specific part of the intro: what this length covers and what longer/shorter trips change. */
 export function routeSentence(plan: ItineraryPlan): string {
   const names = plan.stops.map((s) => s.place.name);
-  const base = `In ${plan.days} days this route covers ${listNames(names)}`;
+  const base = `This ${plan.days}-day ${plan.country.name} itinerary covers ${listNames(names)}`;
   if (plan.skipped.length) return `${base}. With more time you could add ${listNames(plan.skipped.slice(0, 3).map((h) => h.name))}.`;
   return `${base}: every top place in our ${plan.country.name} guide, at an easier pace.`;
 }
 
 export function itineraryTitle(c: Country, n: number) {
+  const custom = PAGE_OVERRIDES[pageKey(c.id, n)]?.title;
+  if (custom) return custom;
   const options = [
     `${c.name} ${n}-day itinerary: route, costs & best time`,
     `${c.name} ${n}-day itinerary: route & costs`,
@@ -150,6 +189,8 @@ export function itineraryTitle(c: Country, n: number) {
 export function itineraryDescription(plan: ItineraryPlan, climate: Pick<ClimateSummary, "best"> | null) {
   const c = plan.country;
   const best = bestMonthsFor(c, climate);
+  const custom = PAGE_OVERRIDES[pageKey(c.id, plan.days)]?.description;
+  if (custom) return custom(plan, best.length ? bestLabel(best) : null);
   const head = `${plan.days} days in ${c.name}`;
   const cost = `from ${usd(plan.totals[0])} per person`;
   const when = best.length ? `best ${bestLabel(best)}` : null;
@@ -168,12 +209,14 @@ export function itineraryFaqs(plan: ItineraryPlan, climate: Pick<ClimateSummary,
   const c = plan.country;
   const n = plan.days;
   const best = bestMonthsFor(c, climate);
+  const custom = PAGE_OVERRIDES[pageKey(c.id, n)];
   const enough =
-    n < c.days.ideal
+    custom?.enough ??
+    (n < c.days.ideal
       ? `Yes for a first taste: ${n} days covers ${listNames(plan.stops.map((s) => s.place.name))}. We suggest ${c.days.ideal} days for a relaxed first trip.`
       : n === c.days.ideal
         ? `Yes: ${n} days is our suggested length for a relaxed first trip to ${c.name}.`
-        : `Yes, it's more than our suggested ${c.days.ideal} days, so you can slow down and add more places.`;
+        : `Yes, it's more than our suggested ${c.days.ideal} days, so you can slow down and add more places.`);
   const faqs: Faq[] = [
     { q: `Is ${n} days enough for ${c.name}?`, a: enough },
     {
@@ -182,6 +225,7 @@ export function itineraryFaqs(plan: ItineraryPlan, climate: Pick<ClimateSummary,
     },
   ];
   if (best.length) faqs.push({ q: `When is the best time for this ${c.name} itinerary?`, a: `${bestLabel(best)} has the most comfortable weather${c.busy.length ? `; ${bestLabel(c.busy)} is the busiest time, so book ahead then` : ""}.` });
+  for (const f of custom?.faqs ?? []) faqs.push({ q: f.q, a: f.a });
   return faqs;
 }
 

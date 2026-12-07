@@ -4,7 +4,7 @@ import {
   countriesByRegion, guideCountry, guideDescription, guideTitle, planHref, relatedCountries, spareDays, suggestedRoute, timingSentence,
 } from "@/lib/guide/guide-page";
 import { safeNext, withNext } from "@/lib/auth-validation";
-import { SEO_DESC_MAX, SEO_DESC_MIN, SEO_TITLE_MAX } from "@/lib/guide/guide-page";
+import { SEO_DESC_MAX, SEO_DESC_MIN, SEO_TITLE_MAX, seasonSummaries } from "@/lib/guide/guide-page";
 
 const japan = guideCountry("japan")!;
 const swiss = guideCountry("switzerland")!;
@@ -104,5 +104,19 @@ describe("guide SEO lengths fit Google", () => {
         expect(d.length, `${c.id}: ${d}`).toBeLessThanOrEqual(SEO_DESC_MAX);
       }
     }
+  });
+});
+
+describe("season by season", () => {
+  const month = (m: number, high: number, low: number, rainyDays: number) => ({ month: m, high, low, rainMm: 0, rainyDays, snowDays: 0 });
+  const normals = Array.from({ length: 12 }, (_, m) => month(m, 20 + m, 10 + m, m));
+  it("four 3-month blocks with averages; season names flip south of the equator; none in the tropics", () => {
+    const north = seasonSummaries(normals, 45, [5, 6, 7], [7]);
+    expect(north.map((s) => s.label)).toEqual(["Dec–Feb", "Mar–May", "Jun–Aug", "Sep–Nov"]);
+    expect(north[0]).toMatchObject({ name: "Winter", high: Math.round((31 + 20 + 21) / 3), rainyDays: 4, best: false });
+    expect(north[2]).toMatchObject({ name: "Summer", best: true, busy: false });
+    expect(seasonSummaries(normals, -35, [], [])[0].name).toBe("Summer");
+    expect(seasonSummaries(normals, -22.9, [], [])[0].name).toBeNull();
+    expect(seasonSummaries([], 0, [], [])).toEqual([]);
   });
 });

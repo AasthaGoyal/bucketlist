@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { COUNTRIES } from "@/lib/guide/destinations";
 import {
-  ITINERARY_COUNTRY_IDS, allItineraryPages, itineraryDescription, itineraryFaqs, itineraryLengths, itineraryTitle, parseItinerarySlug, planItinerary, routeSentence,
+  ITINERARY_COUNTRY_IDS, allItineraryPages, longestLegMin, itineraryDescription, itineraryFaqs, itineraryLengths, itineraryTitle, parseItinerarySlug, planItinerary, routeSentence,
 } from "@/lib/guide/itineraries";
 import { ITINERARY_INTROS } from "@/lib/guide/itinerary-intros";
+import { STOP_NOTES } from "@/lib/guide/itinerary-extras";
 import { CITY_COUNTRY_IDS, cityArrival, cityBySlug, cityDescription, citySlug, cityTitle } from "@/lib/guide/cities";
 import { localTip } from "@/lib/guide/local-tips";
 import { legBetween, nzIsland } from "@/lib/transport";
@@ -32,11 +33,11 @@ describe("itinerary pages", () => {
     expect(parseItinerarySlug(get("japan"), "kyoto")).toBeNull();
   });
 
-  it("every plan uses exactly its days, starts at the gateway, never repeats a place", () => {
+  it("every plan uses exactly its days, starts at the gateway (or its open-jaw start), never repeats a place", () => {
     for (const { country, days } of allItineraryPages()) {
       const p = planItinerary(country, days);
       expect(p.stops.reduce((s, x) => s + x.days, 0), `${country.id} ${days}`).toBe(days);
-      expect(p.stops[0].place.name).toBe(country.gateway);
+      expect(p.stops[0].place.name).toBe(p.openJaw?.start ?? country.gateway);
       expect(new Set(p.stops.map((s) => s.place.name)).size).toBe(p.stops.length);
       expect(p.stops.at(-1)!.lastDay).toBe(days);
       expect(p.totals[0]).toBeLessThan(p.totals[1]);
@@ -66,7 +67,7 @@ describe("itinerary pages", () => {
 
   it("route sentence and FAQ come from the plan", () => {
     const p = planItinerary(get("japan"), 7);
-    expect(routeSentence(p)).toBe("In 7 days this route covers Tokyo and Kyoto. With more time you could add Osaka, Hakone and Nara.");
+    expect(routeSentence(p)).toBe("This 7-day Japan itinerary covers Tokyo and Kyoto. With more time you could add Osaka, Hakone and Nara.");
     const faqs = itineraryFaqs(p, null);
     expect(faqs[0].q).toBe("Is 7 days enough for Japan?");
     expect(faqs[1].a).toContain(`$${p.totals[0]}`);
@@ -111,5 +112,53 @@ describe("Cook Strait", () => {
   it("never suggests driving between the islands", () => {
     const leg = legBetween({ name: "Wellington", lat: -41.287, lng: 174.776, iso2: "NZ" }, { name: "Abel Tasman", lat: -40.912, lng: 172.97, iso2: "NZ" });
     expect(leg.options.map((o) => o.kind).sort()).toEqual(["ferry", "flight"]);
+  });
+});
+
+describe("itinerary fixes from the Dec 2026 report", () => {
+  it("Portugal 10 days starts in Porto and ends in the Algarve, all by train, no leg over 5 h", () => {
+    const p = planItinerary(get("portugal"), 10);
+    expect(p.stops.map((s) => s.place.name)).toEqual(["Porto", "Lisbon", "Sintra", "Algarve"]);
+    expect(p.openJaw).toEqual({ start: "Porto", flyHomeFrom: "Faro" });
+    expect(longestLegMin(p.stops)).toBeLessThanOrEqual(300);
+    expect(p.stops.slice(1).every((s) => ["train", "highspeed"].includes(s.arrival!.kind))).toBe(true);
+  });
+  it("Vietnam itineraries skip the Sapa detour and keep every leg under 6 h", () => {
+    for (const n of itineraryLengths(get("vietnam"))) {
+      const p = planItinerary(get("vietnam"), n);
+      expect(p.stops.map((s) => s.place.name)).not.toContain("Sapa");
+      expect(longestLegMin(p.stops)).toBeLessThanOrEqual(360);
+    }
+  });
+  it("shorter Portugal trips still start in Lisbon", () => {
+    expect(names("portugal", 5)[0]).toBe("Lisbon");
+    expect(planItinerary(get("portugal"), 7).openJaw).toBeNull();
+  });
+  it("checked timetable times replace the formula (Lisbon–Porto by train, Greek fast ferries)", () => {
+    const lp = legBetween({ name: "Lisbon", lat: 38.722, lng: -9.139, iso2: "PT" }, { name: "Porto", lat: 41.158, lng: -8.629, iso2: "PT" });
+    expect(lp.options[0]).toMatchObject({ kind: "highspeed", durationMin: 180 });
+    expect(lp.options.some((o) => o.kind === "bus")).toBe(false);
+    const ms = legBetween({ name: "Mykonos", lat: 37.446, lng: 25.329, iso2: "GR" }, { name: "Santorini", lat: 36.393, lng: 25.461, iso2: "GR" });
+    expect(ms.options[0].durationMin).toBeLessThanOrEqual(150);
+  });
+  it("Portugal 10-day title and description fit and keep the searched words", () => {
+    const t = itineraryTitle(get("portugal"), 10);
+    expect(t.length).toBeLessThanOrEqual(SEO_TITLE_MAX);
+    expect(t).toMatch(/Lisbon/);
+    expect(t).toMatch(/Portugal/);
+    expect(t).toMatch(/10-day/i);
+    const d = itineraryDescription(planItinerary(get("portugal"), 10), { best: [3, 4, 5, 8, 9] });
+    expect(d.length).toBeGreaterThanOrEqual(SEO_DESC_MIN);
+    expect(d.length).toBeLessThanOrEqual(SEO_DESC_MAX);
+  });
+  it("every stop note has a source and 2–4 sentences", () => {
+    for (const [k, n] of Object.entries(STOP_NOTES)) {
+      expect(n.sources.length, k).toBeGreaterThan(0);
+      const sentences = n.text.split(/(?<=[.!?])\s+(?=[A-Z])/).length;
+      expect(sentences, k).toBeGreaterThanOrEqual(2);
+      expect(sentences, k).toBeLessThanOrEqual(4);
+      const [country, place] = k.split("/");
+      expect(get(country).highlights.some((h) => h.name === place), k).toBe(true);
+    }
   });
 });

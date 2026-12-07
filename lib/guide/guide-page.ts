@@ -76,6 +76,37 @@ export function bestMonthsFor(c: Country, climate: Pick<ClimateSummary, "best"> 
   return climate?.best.length ? climate.best : (INSPO[c.id]?.best ?? []);
 }
 
+export type SeasonSummary = { label: string; name: string | null; high: number; low: number; rainyDays: number; best: boolean; busy: boolean };
+
+/**
+ * "Season by season" on guide pages: the year in four 3-month blocks from the 10-year monthly averages
+ * (average high / low and rainy days across the block). Season names only outside the tropics (and flipped in the
+ * southern hemisphere); in the tropics the months speak for themselves.
+ */
+export function seasonSummaries(normals: Pick<ClimateSummary, "normals">["normals"], lat: number, best: number[], busy: number[]): SeasonSummary[] {
+  if (normals.length !== 12) return [];
+  const blocks = [
+    { months: [11, 0, 1], label: "Dec–Feb", north: "Winter", south: "Summer" },
+    { months: [2, 3, 4], label: "Mar–May", north: "Spring", south: "Autumn" },
+    { months: [5, 6, 7], label: "Jun–Aug", north: "Summer", south: "Winter" },
+    { months: [8, 9, 10], label: "Sep–Nov", north: "Autumn", south: "Spring" },
+  ];
+  const tropics = Math.abs(lat) < 23.5;
+  const mean = (xs: number[]) => Math.round(xs.reduce((s, x) => s + x, 0) / xs.length);
+  return blocks.map((b) => {
+    const ns = b.months.map((m) => normals[m]);
+    return {
+      label: b.label,
+      name: tropics ? null : lat < 0 ? b.south : b.north,
+      high: mean(ns.map((n) => n.high)),
+      low: mean(ns.map((n) => n.low)),
+      rainyDays: mean(ns.map((n) => n.rainyDays)),
+      best: b.months.filter((m) => best.includes(m)).length >= 2,
+      busy: b.months.filter((m) => busy.includes(m)).length >= 2,
+    };
+  });
+}
+
 /** "Best: Apr–May, Oct–Nov. Busiest: Jul–Aug." */
 export function timingSentence(c: Country, climate: Pick<ClimateSummary, "best" | "shoulder"> | null): string {
   const parts: string[] = [];

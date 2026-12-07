@@ -162,7 +162,7 @@ export const SCENIC_ROUTES: ScenicRoute[] = [
 
 /** National rail passes worth mentioning when a trip has several train legs in that country. */
 export const RAIL_PASSES: { iso2: string; minLegs: number; text: string; url: string }[] = [
-  { iso2: "CH", minLegs: 3, text: "A Swiss Travel Pass usually covers these trains, lake boats, city transport & 500+ museums (approx. from CHF 244 for 3 days; panoramic-train seat reservations extra).", url: "https://www.sbb.ch/en/tickets-offers/travelcards-and-tickets/swiss-travel-pass.html" },
+  { iso2: "CH", minLegs: 3, text: "A Swiss Travel Pass usually covers these trains, lake boats, city transport & 500+ museums (approx. from CHF 244 for 3 days; panoramic-train seat reservations extra).", url: "https://www.travelswitzerland.com/" },
   { iso2: "JP", minLegs: 3, text: "A JR Pass or regional pass can be cheaper than single Shinkansen tickets for this route; compare before you buy.", url: "https://japanrailpass.net/en/" },
   { iso2: "AT", minLegs: 3, text: "The Austrian Klimaticket or an Interrail One Country Pass can beat single tickets for this many train trips.", url: "https://www.interrail.eu/" },
   { iso2: "IT", minLegs: 4, text: "Book Italian high-speed trains (Frecciarossa / Italo) early; prices rise close to departure. Regional trains are fixed-price.", url: "https://www.trenitalia.com/en.html" },

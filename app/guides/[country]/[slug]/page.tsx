@@ -16,6 +16,7 @@ import {
   itineraryDescription, itineraryFaqs, itineraryLengths, itineraryPath, itineraryTitle, parseItinerarySlug, planItinerary, routeSentence, similarTrips,
 } from "@/lib/guide/itineraries";
 import { ITINERARY_INTROS } from "@/lib/guide/itinerary-intros";
+import { FOCUS_STOP, PAGE_OVERRIDES, STOP_NOTES, THINGS_TO_DO, pageKey, stopKey, type Source } from "@/lib/guide/itinerary-extras";
 import { cityArrival, cityBusy, cityBySlug, cityDescription, cityPath, cityTiers, cityTitle, citySlug, hasCityPages } from "@/lib/guide/cities";
 import { cityClimate, cityPhoto, cityTours } from "@/lib/guide/city-extras";
 import { localTip } from "@/lib/guide/local-tips";
@@ -97,6 +98,9 @@ function placeLink(c: Country, h: Highlight) {
 
 // ───────────────────────── itinerary ─────────────────────────
 
+/** Places that read with "the" in a sentence ("ends in the Algarve"). */
+const THE_PLACES = new Set(["Algarve", "Amalfi Coast", "Dolomites", "Cinque Terre"]);
+
 async function ItineraryPage({ c, days }: { c: Country; days: number }) {
   const climate = await guideClimate(c);
   const plan = planItinerary(c, days);
@@ -120,6 +124,16 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
     !!hotel || !!pickup || plan.stops.some((s) => pickPartners("tours", area, enabled, stopCtx(s.place.name)).length || pickPartner("passes", area, enabled, stopCtx(s.place.name)));
 
   const title = `${c.name} ${days}-day itinerary`;
+  const override = PAGE_OVERRIDES[pageKey(c.id, days)];
+  const noteFor = (s: (typeof plan.stops)[number]) => STOP_NOTES[stopKey(c.id, s.place.name)];
+  const focusName = FOCUS_STOP[pageKey(c.id, days)];
+  const focus = focusName ? plan.stops.find((s) => s.place.name === focusName) : undefined;
+  const todo = plan.stops.map((s) => ({ stop: s, list: THINGS_TO_DO[stopKey(c.id, s.place.name)] })).filter((x) => x.list);
+  const sources: Source[] = [];
+  for (const s of plan.stops) for (const src of noteFor(s)?.sources ?? []) if (!sources.some((x) => x.url === src.url)) sources.push(src);
+  for (const { list } of todo) for (const src of list!.sources) if (!sources.some((x) => x.url === src.url)) sources.push(src);
+  for (const f of override?.faqs ?? []) for (const src of f.sources) if (!sources.some((x) => x.url === src.url)) sources.push(src);
+  const last = plan.stops.at(-1)?.place.name;
   const jsonLd = [
     {
       "@context": "https://schema.org",
@@ -161,9 +175,9 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
           </div>
         )}
         <div className="space-y-3 p-6 sm:p-8">
-          <h1 className="font-display text-3xl font-bold leading-tight text-brand sm:text-5xl">{flag(c.iso2)} {title}</h1>
-          <p className="text-lg">{ITINERARY_INTROS[c.id]}</p>
-          <p className="text-lg">{routeSentence(plan)}</p>
+          <h1 className="font-display text-3xl font-bold leading-tight text-brand sm:text-5xl">{flag(c.iso2)} {override?.h1 ?? title}</h1>
+          <p className="text-lg" data-audit="intro">{override?.intro ?? ITINERARY_INTROS[c.id]}</p>
+          <p className="text-lg" data-audit="intro">{routeSentence(plan)}</p>
           <div className="flex flex-wrap gap-2 text-sm font-semibold">
             <span className="rounded-full bg-sun-tint px-3 py-1">🗓️ {days} days · {plan.stops.length} {plan.stops.length === 1 ? "stop" : "stops"}</span>
             <span className="rounded-full bg-leaf-tint px-3 py-1 text-sea">💵 From {usd(plan.totals[0])} per person</span>
@@ -176,6 +190,27 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
         </div>
       </header>
 
+      {focus && (
+        <section aria-labelledby="focus" className="card space-y-2 p-5">
+          <h2 id="focus" className="font-display text-2xl font-bold text-brand">
+            {focus.place.name} in this itinerary
+          </h2>
+          <p className="text-lg">
+            <b>{focus.firstDay === focus.lastDay ? `Day ${focus.firstDay}` : `Days ${focus.firstDay}–${focus.lastDay}`}</b> of this {days}-day trip are in {focus.place.name} (
+            {focus.days} {focus.days === 1 ? "day" : "days"}): {focus.place.blurb}.
+          </p>
+          <p className="flex flex-wrap gap-x-5 gap-y-1 font-semibold">
+            <a href={`#stop-${focus.firstDay}`} className="text-brand underline underline-offset-4">Jump to the {focus.place.name} days</a>
+            {todo.some((t) => t.stop === focus) && (
+              <a href={`#todo-${focus.firstDay}`} className="text-brand underline underline-offset-4">What to do in {focus.place.name}</a>
+            )}
+            {hasCityPages(c) && (
+              <Link href={cityPath(c, focus.place)} className="text-brand underline underline-offset-4">{focus.place.name} guide: days, weather & costs</Link>
+            )}
+          </p>
+        </section>
+      )}
+
       <section aria-labelledby="days" className="space-y-4">
         <h2 id="days" className="font-display text-2xl font-bold text-brand sm:text-3xl">Day by day</h2>
         <ol className="space-y-3">
@@ -184,9 +219,9 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
             const pass = pickPartner("passes", area, enabled, stopCtx(s.place.name));
             const pickupHere = s === plan.stops[0] ? pickup : null;
             return (
-              <li key={s.place.name} className="card space-y-2 p-4">
+              <li key={s.place.name} id={`stop-${s.firstDay}`} className="card scroll-mt-24 space-y-2 p-4">
                 {s.arrival && (
-                  <p className="text-sm text-muted">
+                  <p className="text-sm text-muted" data-leg-min={s.arrival.durationMin}>
                     <b className="text-ink">Getting there:</b> {s.arrival.from} → {s.place.name} · {s.arrival.title} · {optionSummary(s.arrival, usd)}{" "}
                     <span className="text-xs">(estimate)</span>
                     {tickets && (
@@ -201,6 +236,7 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
                   {s.firstDay === s.lastDay ? `Day ${s.firstDay}` : `Days ${s.firstDay}–${s.lastDay}`} · 📍 {placeLink(c, s.place)}
                 </p>
                 <p className="text-muted">{s.place.blurb}</p>
+                {noteFor(s) && <p>{noteFor(s)!.text}</p>}
                 {(hotel || tours || pass || pickupHere) && (
                   <p className="flex flex-wrap gap-x-5 gap-y-1">
                     {pickupHere && (
@@ -220,10 +256,29 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
         </ol>
         {anyLinks && <AffiliateDisclosure />}
         <p className="text-xs text-muted">
-          Travel times and prices between places are the planner&apos;s estimates. Check timetables before you book. Day 1 starts in {plan.stops[0]?.place.name}, where most
-          travellers arrive.
+          Travel times are typical timetable times or the planner&apos;s estimates, and prices are estimates. Check timetables before you book.{" "}
+          {plan.openJaw
+            ? `This route starts in ${plan.openJaw.start} and ends in ${last && THE_PLACES.has(last) ? `the ${last}` : last}: fly into ${plan.openJaw.start} and home from ${plan.openJaw.flyHomeFrom}, so you never have to travel back up the country.`
+            : `Day 1 starts in ${plan.stops[0]?.place.name}, where most travellers arrive.`}
         </p>
       </section>
+
+      {todo.map(({ stop, list }) => (
+        <section key={stop.place.name} aria-labelledby={`todo-${stop.firstDay}`} className="space-y-3">
+          <h2 id={`todo-${stop.firstDay}`} className="font-display text-2xl font-bold text-brand sm:text-3xl">{list!.heading}</h2>
+          <p className="text-muted">
+            For your {stop.days} {stop.days === 1 ? "day" : "days"} in {stop.place.name} ({stop.firstDay === stop.lastDay ? `day ${stop.firstDay}` : `days ${stop.firstDay}–${stop.lastDay}`}):
+          </p>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {list!.items.map((it) => (
+              <li key={it.name} className="card p-4">
+                <p className="font-semibold">{it.name}</p>
+                <p className="text-muted">{it.what}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
 
       <section aria-labelledby="cost" className="space-y-4">
         <h2 id="cost" className="font-display text-2xl font-bold text-brand sm:text-3xl">How much this {days}-day trip costs</h2>
@@ -267,6 +322,18 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
           </details>
         ))}
       </section>
+
+      {sources.length > 0 && (
+        <p className="text-xs text-muted">
+          Sources for the notes and answers on this page:{" "}
+          {sources.map((src, i) => (
+            <span key={src.url}>
+              {i > 0 && " · "}
+              <a href={src.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{src.label}</a>
+            </span>
+          ))}
+        </p>
+      )}
 
       <section className="rounded-3xl bg-sun-tint p-6 text-center sm:p-10">
         <h2 className="font-display text-2xl font-bold text-brand sm:text-3xl">Make it yours</h2>

@@ -10,7 +10,7 @@ import { INSPO, inspoPhoto, inspoSrcSet } from "@/lib/inspiration";
 import { MONTHS, bestLabel } from "@/lib/climate";
 import {
   SITE_URL, guideUpdated, bestMonthsFor, climatePoint, guideFaqs, guideCountry, guideDescription, guideTitle, planHref, regionOf, relatedCountries,
-  scenicRoutesIn, spareDays, suggestedRoute, timingSentence, usd,
+  scenicRoutesIn, seasonSummaries, spareDays, suggestedRoute, timingSentence, usd,
 } from "@/lib/guide/guide-page";
 import { guideClimate } from "@/lib/guide/guide-climate";
 import { MonthStrip, TIERS } from "@/components/guide/GuideParts";
@@ -141,6 +141,25 @@ export default async function GuidePage({ params }: Props) {
       <section aria-labelledby="when" className="space-y-4">
         <h2 id="when" className="font-display text-2xl font-bold text-brand sm:text-3xl">Best time to visit {c.name}</h2>
         <p className="text-lg">{timingSentence(c, climate)}</p>
+        {climate && climate.normals.length === 12 && (
+          <>
+            <h3 className="font-display text-xl font-bold text-brand">{c.name} season by season (in {point.name})</h3>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {seasonSummaries(climate.normals, point.lat, best, c.busy).map((s) => (
+                <li key={s.label} className="card p-4">
+                  <p className="font-semibold">
+                    {s.name ? `${s.name} (${s.label})` : s.label}
+                    {s.best && <span className="ml-2 rounded-full bg-leaf-tint px-2 py-0.5 text-xs text-sea">best weather</span>}
+                    {s.busy && <span className="ml-2 rounded-full bg-surface-2 px-2 py-0.5 text-xs text-pin-ink">busiest</span>}
+                  </p>
+                  <p className="text-muted">
+                    Average highs of {s.high}°C and lows of {s.low}°C, with rain on about {s.rainyDays} {s.rainyDays === 1 ? "day" : "days"} a month.
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <MonthStrip climate={climate} best={best} busy={c.busy} />
         <p className="text-xs text-muted">
           {climate

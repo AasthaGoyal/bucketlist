@@ -5,6 +5,7 @@
 import { SCENIC_ROUTES, RAIL_PASSES, type ScenicRoute } from "./guide/scenic-routes";
 import { km } from "./route";
 import { fmtDuration } from "./itinerary";
+import { knownLeg } from "./known-legs";
 
 export type LegPlace = { name: string; lat: number; lng: number; iso2: string };
 
@@ -181,7 +182,29 @@ export function everydayOptions(from: LegPlace, to: LegPlace): LegOption[] {
       costUsd: [round5(Math.max(8, 0.06 * d)), round5(Math.max(20, 0.14 * d))], links: [rome2rio(from, to)] });
   }
 
-  return opts.sort((a, b) => a.durationMin - b.durationMin);
+  return withKnownTimes(from, to, d, opts).sort((a, b) => a.durationMin - b.durationMin);
+}
+
+/** Estimated prices per kind (same formulas as above), for legs whose time we know from a timetable. */
+function estimateCost(kind: LegKind, d: number): [number, number] {
+  if (kind === "highspeed") return [round5(Math.max(25, 0.1 * d)), round5(Math.max(50, 0.25 * d))];
+  if (kind === "train") return [round5(0.15 * d), round5(0.3 * d)];
+  if (kind === "ferry") return [round5(20 + 0.15 * d), round5(45 + 0.35 * d)];
+  if (kind === "flight") return [round5(50 + 0.06 * d), round5(130 + 0.12 * d)];
+  return [round5(Math.max(8, 0.06 * d)), round5(Math.max(20, 0.14 * d))];
+}
+
+/** Checked timetable times (lib/known-legs.ts) replace the estimates of the same kind; slow estimates of other kinds go. */
+function withKnownTimes(from: LegPlace, to: LegPlace, d: number, opts: LegOption[]): LegOption[] {
+  const known = knownLeg(from.name, to.name);
+  if (!known) return opts;
+  const checked: LegOption[] = known.options.map((o) => ({
+    changes: null, live: false, id: o.kind, kind: o.kind, emoji: o.emoji, title: o.title, durationMin: o.durationMin,
+    costUsd: estimateCost(o.kind, d), links: [o.link, rome2rio(from, to)],
+  }));
+  const fastest = Math.min(...checked.map((o) => o.durationMin));
+  const kinds = new Set(checked.map((o) => o.id));
+  return [...checked, ...opts.filter((o) => !kinds.has(o.id) && !(o.kind === "bus" && o.durationMin > fastest))];
 }
 
 // ───────────── choosing ─────────────

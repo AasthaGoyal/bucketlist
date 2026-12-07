@@ -21,7 +21,7 @@ export const ITINERARY_INTROS: Record<string, string> = {
   vietnam:
     "Vietnam runs north to south, so most trips go one way: Hanoi's Old Quarter, an overnight cruise in Ha Long Bay, lantern-lit Hoi An, then buzzing Ho Chi Minh City. The rice terraces of Sapa are a trekking detour from Hanoi.",
   portugal:
-    "Portugal is compact enough to see a lot in a week. Lisbon's tiles, trams and viewpoints, Sintra's palaces a short trip away and Porto's port cellars along the Ribeira make the core, with the Algarve's cliffs and sea caves for beach days.",
+    "Portugal's highlights sit along one train line: Porto's port cellars and riverside Ribeira in the north, Lisbon's tiles, trams and viewpoints in the middle, with Sintra's palaces a short train ride away, and the Algarve's cliffs and sea caves in the south.",
   "new-zealand":
     "New Zealand is two islands with a lot of driving between highlights, so it pays to plan the route. Rotorua's geothermal parks and Māori culture are on the North Island; Queenstown, the adventure capital, and the Milford Sound fiord cruise are on the South.",
 };
