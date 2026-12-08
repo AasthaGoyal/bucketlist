@@ -20,6 +20,7 @@ export const CONTENT_UPDATED = {
   legal: "2026-11-30", // /terms and /privacy
   itineraries: "2026-11-29", // /guides/[country]/[n]-day-itinerary
   cities: "2026-11-29", // /guides/[country]/[city]
+  dayPlans: "2026-12-08", // hand-written city day plans, e.g. /guides/south-korea/seoul-3-day-itinerary
 } as const;
 /** Per-country overrides when only one guide changed, e.g. { japan: "2026-12-05" }. */
 export const GUIDE_UPDATED: Record<string, string> = {};

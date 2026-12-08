@@ -8,6 +8,7 @@ import { INSPO } from "../inspiration";
 import { usd, guideCountry } from "./guide-page";
 import { parseItinerarySlug, planItinerary } from "./itineraries";
 import { cityBySlug, cityTiers } from "./cities";
+import { dayPlanBySlug } from "./city-day-plans";
 
 export type ShareCard = {
   eyebrow: string;
@@ -46,6 +47,12 @@ export function shareCardFor(path: string): ShareCard | null {
       country: c,
       city: null,
     };
+  }
+  const dp = dayPlanBySlug(c.id, slug);
+  if (dp) {
+    const daily = (c.highlights.find((x) => x.name === dp.city)?.dailyUsd ?? c.dailyUsd)[0];
+    // country photo (already cached), not a city photo lookup
+    return { eyebrow: `${dp.days}-day itinerary`, title: dp.city, facts: `${dp.days} days · ${dp.plan.length} areas · from ${usd(daily * dp.days)}`, best, path: `/guides/${c.id}/${slug}`, kind: "itinerary", country: c, city: null };
   }
   const h = cityBySlug(c, slug);
   if (!h) return null;

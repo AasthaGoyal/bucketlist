@@ -17,6 +17,7 @@ import { MonthStrip, TIERS } from "@/components/guide/GuideParts";
 import { PinButton } from "@/components/guide/PinButton";
 import { shareMetadata } from "@/lib/guide/share-card";
 import { itineraryLengths, itineraryPath } from "@/lib/guide/itineraries";
+import { dayPlanPath, dayPlansFor } from "@/lib/guide/city-day-plans";
 import { cityPath, hasCityPages } from "@/lib/guide/cities";
 import { areaOf, enabledPartnerIds, pickPartner, pickPartners, welcomePickup } from "@/lib/affiliates";
 import { AffiliateDisclosure, AffiliateLink } from "@/components/affiliate/AffiliateLink";
@@ -208,12 +209,17 @@ export default async function GuidePage({ params }: Props) {
             ))}
           </ul>
         )}
-        {itineraryLengths(c).length > 0 && (
+        {(itineraryLengths(c).length > 0 || dayPlansFor(c.id).length > 0) && (
           <p className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-muted">Ready-made routes:</span>
             {itineraryLengths(c).map((d) => (
               <Link key={d} href={itineraryPath(c, d)} className="inline-flex rounded-full bg-sun-tint px-3 py-1 text-sm font-semibold text-brand ring-1 ring-sun/50 hover:brightness-105">
                 🗺️ {c.name} in {d} days
+              </Link>
+            ))}
+            {dayPlansFor(c.id).map((p) => (
+              <Link key={dayPlanPath(p)} href={dayPlanPath(p)} className="inline-flex rounded-full bg-sun-tint px-3 py-1 text-sm font-semibold text-brand ring-1 ring-sun/50 hover:brightness-105">
+                🗺️ {p.city} in {p.days} days
               </Link>
             ))}
           </p>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { PARTNERS, enabledPartnerIds } from "@/lib/affiliates";
 import { maxDailyPlacesCalls } from "@/lib/usage";
@@ -8,12 +8,15 @@ export const metadata: Metadata = { title: "Clicks & usage", robots: { index: fa
 
 type Row = { partner: string; page: string; clicks_7d: number; clicks_30d: number };
 
-/** Admin only (see migration 010: add yourself to public.admins). Everyone else gets a 404. */
+/**
+ * Admin only (see migration 010: add yourself to public.admins). Signed out → sign in and come back here;
+ * signed in but not an admin → a short "admins only" note (it used to be a 404, which looked like a broken page).
+ */
 export default async function ClicksPage() {
   const { supabase, user } = await getUser();
-  if (!user) notFound();
+  if (!user) redirect("/login?next=%2Fadmin%2Fclicks");
   const { data, error } = await supabase.rpc("affiliate_click_stats");
-  if (error) notFound();
+  if (error) return <AdminOnly reason={/admins only/i.test(error.message) ? "not-admin" : "no-stats"} />;
   const rows = (data ?? []) as Row[];
   // Google Places usage (migration 011); empty if that migration isn't run yet
   const { data: usage } = await supabase.rpc("usage_report");
@@ -80,6 +83,27 @@ export default async function ClicksPage() {
           </tbody>
         </table>
       </section>
+    </div>
+  );
+}
+
+function AdminOnly({ reason }: { reason: "not-admin" | "no-stats" }) {
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <h1 className="font-display text-4xl font-semibold text-brand">📈 Clicks & usage</h1>
+      <div className="card space-y-2 p-5 text-sm">
+        {reason === "not-admin" ? (
+          <>
+            <p className="font-semibold">This page is for site admins only.</p>
+            <p className="text-muted">If this is your site, add your account once in the Supabase SQL editor (see migration 010), then reload.</p>
+          </>
+        ) : (
+          <>
+            <p className="font-semibold">The click stats aren&apos;t available yet.</p>
+            <p className="text-muted">Run migration 010 (and 012) in the Supabase SQL editor, then reload.</p>
+          </>
+        )}
+      </div>
     </div>
   );
 }

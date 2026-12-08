@@ -23,12 +23,14 @@ import { localTip } from "@/lib/guide/local-tips";
 import { areaOf, enabledPartnerIds, outHrefForUrl, pickPartner, pickPartners, welcomePickup, AFFILIATE_LINK_PROPS } from "@/lib/affiliates";
 import { AffiliateDisclosure, AffiliateLink } from "@/components/affiliate/AffiliateLink";
 import { MonthStrip, TIERS } from "@/components/guide/GuideParts";
+import { dayPlanBySlug, dayPlanPath, type CityDayPlan } from "@/lib/guide/city-day-plans";
+import { CityDayPlanPage } from "./CityDayPlanPage";
 
 // Rendered per request like the country guides (the layout reads the sign-in cookie); weather, photos and tours are cached.
 
 type Props = { params: Promise<{ country: string; slug: string }> };
 
-type Resolved = { c: Country; kind: "itinerary"; days: number } | { c: Country; kind: "city"; h: Highlight };
+type Resolved = { c: Country; kind: "itinerary"; days: number } | { c: Country; kind: "city"; h: Highlight } | { c: Country; kind: "dayplan"; p: CityDayPlan };
 
 async function resolve(params: Props["params"]): Promise<Resolved | null> {
   const { country, slug } = await params;
@@ -36,6 +38,8 @@ async function resolve(params: Props["params"]): Promise<Resolved | null> {
   if (!c) return null;
   const days = parseItinerarySlug(c, slug);
   if (days) return { c, kind: "itinerary", days };
+  const p = dayPlanBySlug(c.id, slug);
+  if (p) return { c, kind: "dayplan", p };
   const h = cityBySlug(c, slug);
   return h ? { c, kind: "city", h } : null;
 }
@@ -51,6 +55,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const url = itineraryPath(c, r.days);
     return { title: { absolute: title }, description, alternates: { canonical: url }, ...shareMetadata(url, title, description, CONTENT_UPDATED.itineraries) };
   }
+  if (r.kind === "dayplan") {
+    const { p } = r;
+    const url = dayPlanPath(p);
+    return { title: { absolute: p.title }, description: p.description, alternates: { canonical: url }, ...shareMetadata(url, p.title, p.description, CONTENT_UPDATED.dayPlans) };
+  }
   const { h } = r;
   const climate = await cityClimate(c, h);
   const title = cityTitle(c, h);
@@ -62,6 +71,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function GuideSubPage({ params }: Props) {
   const r = await resolve(params);
   if (!r) notFound();
+  if (r.kind === "dayplan") return <CityDayPlanPage c={r.c} p={r.p} />;
   return r.kind === "itinerary" ? <ItineraryPage c={r.c} days={r.days} /> : <CityPage c={r.c} h={r.h} />;
 }
 
