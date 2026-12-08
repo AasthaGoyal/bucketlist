@@ -11,6 +11,7 @@ import { SkyHero } from "@/components/SkyHero";
 import { LogoArt } from "@/components/Logo";
 import { DreamSlideshow, type Slide } from "@/components/home/DreamSlideshow";
 import { Postcard } from "@/components/postcard/Postcard";
+import { YOUTUBE_CHANNEL } from "@/lib/guide/videos";
 
 const GUIDES = ["japan", "italy", "switzerland", "thailand", "greece", "new-zealand"];
 
@@ -42,6 +43,7 @@ const SITE_JSON_LD = [
     name: "Bucketlist",
     url: `${SITE_URL}/`,
     logo: `${SITE_URL}/brand/bucketlist-logo-640.png`,
+    sameAs: [YOUTUBE_CHANNEL.url],
   },
 ];
 

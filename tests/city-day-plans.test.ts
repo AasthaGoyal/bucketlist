@@ -30,9 +30,22 @@ describe("city day plans", () => {
   it("Seoul follows the video's route in order", () => {
     const p = dayPlanBySlug("south-korea", "seoul-3-day-itinerary")!;
     expect(p.plan.map((d) => d.stops.map((s) => s.name))).toEqual([
-      ["Gyeongbokgung Palace", "Bukchon Hanok Village", "Insadong & Ikseon-dong", "Cheonggyecheon stream to Gwangjang Market"],
-      ["Dongdaemun Design Plaza", "Myeongdong", "Namsan & N Seoul Tower"],
+      ["Gyeongbokgung Palace", "Royal guard changing ceremony", "Bukchon Hanok Village", "Insadong & Ikseon-dong", "Cheonggyecheon Stream to Gwangjang Market"],
+      ["Dongdaemun Design Plaza (DDP)", "Myeongdong", "Namsan & N Seoul Tower"],
       ["Yeonnam-dong & Gyeongui Line Forest Park", "Hongdae", "Yeouido Hangang Park", "Banpo Bridge Moonlight Rainbow Fountain"],
     ]);
+  });
+
+  it("Seoul uses only the brief's facts: no numbers except the guard ceremony times", () => {
+    const p = dayPlanBySlug("south-korea", "seoul-3-day-itinerary")!;
+    const text = [p.intro, ...p.plan.flatMap((d) => [d.area, ...d.stops.map((s) => s.what)]), ...p.tips.map((t) => t.what), ...p.faqs.map((f) => f.a)].join(" ");
+    const numbers = text.replace(/Day [123]\b/g, "").replace(/3-day/g, "").match(/\d[\d:]*/g) ?? [];
+    expect([...new Set(numbers)].sort()).toEqual(["10:00", "14:00"]);
+  });
+
+  it("Seoul's title and H1 match the brief", () => {
+    const p = dayPlanBySlug("south-korea", "seoul-3-day-itinerary")!;
+    expect(p.title).toBe("3 Days in Seoul Itinerary: The Route That Never Backtracks");
+    expect(p.h1).toBe("3 Days in Seoul: A First-Timer's Itinerary");
   });
 });

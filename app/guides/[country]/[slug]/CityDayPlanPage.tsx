@@ -9,8 +9,13 @@ import { PinButton } from "@/components/guide/PinButton";
 import { areaOf, enabledPartnerIds, pickPartner } from "@/lib/affiliates";
 import { AffiliateDisclosure, AffiliateLink } from "@/components/affiliate/AffiliateLink";
 import { TIERS } from "@/components/guide/GuideParts";
+import { VideoSection } from "@/components/guide/VideoSection";
+import { videoForPage } from "@/lib/guide/videos";
 
-/** "Plan this trip" opens the planner with this city already added (guests can plan without signing up). */
+/**
+ * "Customise this trip" opens the planner with this city already added (guests can plan without signing up).
+ * The planner has no "days" parameter: it starts with the city's usual stay from destinations.ts.
+ */
 const cityPlanHref = (p: CityDayPlan) => `/explore?add=${encodeURIComponent(`${p.countryId}/${p.city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`)}`;
 
 export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
@@ -25,6 +30,7 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
   const hotel = pickPartner("hotel", area, enabled);
   const tours = pickPartner("tours", area, enabled, { city: p.city, country: c.name });
   const esim = pickPartner("esim", area, enabled, { country: c.name });
+  const insurance = pickPartner("insurance", area, enabled, { country: c.name });
   const ctx = { city: p.city, country: c.name };
 
   const jsonLd = [
@@ -75,17 +81,18 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
         <div className="space-y-3 p-6 sm:p-8">
           <h1 className="font-display text-3xl font-bold leading-tight text-brand sm:text-5xl">{flag(c.iso2)} {p.h1}</h1>
           <p className="text-lg" data-audit="intro">{p.intro}</p>
-          <p className="text-lg">{p.routeSentence}</p>
           <div className="flex flex-wrap gap-2 text-sm font-semibold">
             <span className="rounded-full bg-sun-tint px-3 py-1">🗓️ {p.days} days · 1 city · no backtracking</span>
             <span className="rounded-full bg-leaf-tint px-3 py-1 text-sea">💵 From {usd(totals[0])} per person</span>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href={cityPlanHref(p)} rel="nofollow" className="btn-cta mt-2 inline-flex px-6 py-3">Plan {p.city} for your dates →</Link>
+            <Link href={cityPlanHref(p)} rel="nofollow" className="btn-cta mt-2 inline-flex px-6 py-3">Customise this trip →</Link>
             <PinButton pagePath={path} description={p.description} />
           </div>
         </div>
       </header>
+
+      <VideoSection video={videoForPage(path)} note="This page follows the route in the video, day by day." />
 
       <section aria-labelledby="days" className="space-y-4">
         <h2 id="days" className="font-display text-2xl font-bold text-brand sm:text-3xl">Day by day</h2>
@@ -94,7 +101,7 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
             <li key={d.title} id={`day-${i + 1}`} className="card scroll-mt-24 space-y-3 p-5">
               <div>
                 <p className="text-lg font-semibold">Day {i + 1} · {d.title}</p>
-                <p className="text-sm text-muted">📍 {d.area}. {d.summary}</p>
+                <p className="text-sm text-muted">📍 {d.area}</p>
               </div>
               <ol className="space-y-2.5 border-l-2 border-sun/60 pl-4">
                 {d.stops.map((s) => (
@@ -110,7 +117,7 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
         {(hotel || tours) && (
           <p className="flex flex-wrap gap-x-5 gap-y-1">
             {hotel && <AffiliateLink partner={hotel.id} ctx={ctx} page={path}>🏨 Where to stay in {p.city}</AffiliateLink>}
-            {tours && <AffiliateLink partner={tours.id} ctx={ctx} page={path}>🎟️ Find tours in {p.city}</AffiliateLink>}
+            {tours && <AffiliateLink partner={tours.id} ctx={ctx} page={path}>🎟️ Book tours in {p.city}</AffiliateLink>}
           </p>
         )}
       </section>
@@ -125,8 +132,13 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
             </li>
           ))}
         </ul>
-        {esim && <p><AffiliateLink partner={esim.id} ctx={{ country: c.name }} page={path}>📶 Get a {c.name} eSIM ({esim.label})</AffiliateLink></p>}
-        {(hotel || tours || esim) && <AffiliateDisclosure />}
+        {(esim || insurance) && (
+          <p className="flex flex-wrap gap-x-5 gap-y-1">
+            {esim && <AffiliateLink partner={esim.id} ctx={{ country: c.name }} page={path}>📶 Get a {c.name} eSIM ({esim.label})</AffiliateLink>}
+            {insurance && <AffiliateLink partner={insurance.id} ctx={{ country: c.name }} page={path}>🛡️ Travel insurance ({insurance.label})</AffiliateLink>}
+          </p>
+        )}
+        {(hotel || tours || esim || insurance) && <AffiliateDisclosure />}
       </section>
 
       <section aria-labelledby="cost" className="space-y-4">
@@ -141,6 +153,7 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
           ))}
         </div>
         <p className="text-xs text-muted">Per person, in US dollars, for stays, food, local transport and activities, using our typical daily budget for {c.name}. Flights aren&apos;t included. These are estimates.</p>
+        {/* TODO(Aastha): these use our general South Korea daily budget from destinations.ts, not Seoul-specific figures. Add dailyUsd to the Seoul highlight if you want Seoul's own numbers. */}
       </section>
 
       <section aria-labelledby="faq" className="space-y-3">
@@ -154,7 +167,7 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
       </section>
 
       <p className="text-xs text-muted">
-        Opening days, ceremony times and visiting rules can change: check before you go. Sources:{" "}
+        Opening days, ceremony times, visiting hours and show times can change: check before you go. Sources:{" "}
         {p.sources.map((src, i) => (
           <span key={src.url}>
             {i > 0 && " · "}
@@ -166,7 +179,7 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
       <section className="rounded-3xl bg-sun-tint p-6 text-center sm:p-10">
         <h2 className="font-display text-2xl font-bold text-brand sm:text-3xl">Make it yours</h2>
         <p className="mx-auto mt-2 max-w-xl">Add {p.city} to the planner, pick your dates and style, and change anything you like.</p>
-        <Link href={cityPlanHref(p)} rel="nofollow" className="btn-cta mt-4 inline-flex px-6 py-3">Plan {p.city} for your dates →</Link>
+        <Link href={cityPlanHref(p)} rel="nofollow" className="btn-cta mt-4 inline-flex px-6 py-3">Customise this trip →</Link>
         <p className="mt-4 text-sm">
           <Link href={`/guides/${c.id}`} className="text-brand underline underline-offset-4">{c.name} travel guide: weather, costs and more places</Link>
         </p>

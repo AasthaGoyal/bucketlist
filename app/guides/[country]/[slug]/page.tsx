@@ -25,6 +25,8 @@ import { AffiliateDisclosure, AffiliateLink } from "@/components/affiliate/Affil
 import { MonthStrip, TIERS } from "@/components/guide/GuideParts";
 import { dayPlanBySlug, dayPlanPath, type CityDayPlan } from "@/lib/guide/city-day-plans";
 import { CityDayPlanPage } from "./CityDayPlanPage";
+import { VideoSection } from "@/components/guide/VideoSection";
+import { videoForPage } from "@/lib/guide/videos";
 
 // Rendered per request like the country guides (the layout reads the sign-in cookie); weather, photos and tours are cached.
 
@@ -199,6 +201,8 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
           </div>
         </div>
       </header>
+
+      <VideoSection video={videoForPage(path)} />
 
       {focus && (
         <section aria-labelledby="focus" className="card space-y-2 p-5">
@@ -436,6 +440,8 @@ async function CityPage({ c, h }: { c: Country; h: Highlight }) {
           </div>
         </div>
       </header>
+
+      <VideoSection video={videoForPage(path)} />
 
       {tip?.photo && (
         <figure className="overflow-hidden rounded-3xl ring-1 ring-line">

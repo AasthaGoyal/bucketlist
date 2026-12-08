@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { isSignedOutOnly, needsSignIn } from "@/lib/route-access";
+import { SOURCE_COOKIE, detectSource } from "@/lib/traffic-source";
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -36,6 +37,12 @@ export async function middleware(request: NextRequest) {
     url.pathname = "/home";
     url.search = "";
     return NextResponse.redirect(url);
+  }
+  // First page view from YouTube (?utm_source=youtube or a youtube.com / youtu.be referrer): remember it for the
+  // session. No maxAge = a session cookie. Not httpOnly: the GA events read it in the browser.
+  if (!request.cookies.has(SOURCE_COOKIE)) {
+    const source = detectSource(request.nextUrl, request.headers.get("referer"));
+    if (source) response.cookies.set(SOURCE_COOKIE, source, { path: "/", sameSite: "lax", secure: request.nextUrl.protocol === "https:" });
   }
   return response;
 }

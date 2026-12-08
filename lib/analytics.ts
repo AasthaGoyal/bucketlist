@@ -4,6 +4,8 @@
  * so no NEXT_PUBLIC_ variable is needed. Vercel Analytics keeps running alongside it.
  */
 
+import { sourceFromDocumentCookie } from "./traffic-source";
+
 /** The custom events from the brief. */
 export type AnalyticsEvent = "plan_started" | "itinerary_generated" | "signup_completed" | "affiliate_click" | "pin_saved";
 
@@ -23,10 +25,18 @@ export function gaBootstrap(id: string): string {
 
 type Gtag = (...args: unknown[]) => void;
 
+/** Events that carry traffic_source (e.g. "youtube") when the visit came from YouTube; see lib/traffic-source.ts. */
+const SOURCE_EVENTS = new Set<AnalyticsEvent>(["plan_started", "itinerary_generated", "affiliate_click"]);
+
 /** Sends one GA4 event. Safe to call anywhere: does nothing on the server or when GA is off. */
 export function track(event: AnalyticsEvent, params: Record<string, string | number | boolean> = {}) {
   if (typeof window === "undefined") return;
   const gtag = (window as unknown as { gtag?: Gtag }).gtag;
+  if (!gtag) return;
+  if (SOURCE_EVENTS.has(event)) {
+    const source = sourceFromDocumentCookie(document.cookie);
+    if (source) params = { ...params, traffic_source: source };
+  }
   // transport_type beacon: the event still arrives when the click opens a new page
   gtag?.("event", event, { ...params, transport_type: "beacon" });
 }

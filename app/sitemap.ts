@@ -4,6 +4,7 @@ import { CONTENT_UPDATED, SITE_URL, guideUpdated } from "@/lib/guide/guide-page"
 import { allItineraryPages, itineraryPath } from "@/lib/guide/itineraries";
 import { CITY_COUNTRY_IDS, cityPath } from "@/lib/guide/cities";
 import { CITY_DAY_PLANS, dayPlanPath } from "@/lib/guide/city-day-plans";
+import { allVideos } from "@/lib/guide/videos";
 import { blogPagePath, getPosts, POSTS_PER_PAGE, postPath } from "@/lib/blog";
 
 /**
@@ -36,6 +37,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ),
     ...CITY_DAY_PLANS.map((p) => ({ url: `${SITE_URL}${dayPlanPath(p)}`, lastModified: d(CONTENT_UPDATED.dayPlans), changeFrequency: "monthly" as const, priority: 0.7 })),
     ...blog,
+    ...(allVideos().length ? [{ url: `${SITE_URL}/videos`, lastModified: d(allVideos()[0].publishedAt.slice(0, 10)), changeFrequency: "weekly" as const, priority: 0.6 }] : []),
     { url: `${SITE_URL}/explore`, lastModified: d(CONTENT_UPDATED.explore), changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/terms`, lastModified: d(CONTENT_UPDATED.legal), changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/privacy`, lastModified: d(CONTENT_UPDATED.legal), changeFrequency: "yearly", priority: 0.2 },

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { affiliateUrl, allowedProductUrl, contextFromQuery, partnerById } from "@/lib/affiliates";
 import { RepeatFilter, isBotUserAgent, visitorKey } from "@/lib/bots";
+import { SOURCE_COOKIE, parseSource } from "@/lib/traffic-source";
 
 const repeats = new RepeatFilter();
 
@@ -36,12 +37,14 @@ export async function GET(req: NextRequest) {
   const skip = await skipReason(req, partner.id);
   if (!skip) try {
     const supabase = await createClient();
-    const { error } = await supabase.from("affiliate_clicks").insert({
-      partner: partner.id,
-      page,
-      destination: ctx.country ?? null,
-      city: ctx.city ?? ctx.to ?? null,
-    });
+    const row: { partner: string; page: string | null; destination: string | null; city: string | null; source?: string } = {
+      partner: partner.id, page, destination: ctx.country ?? null, city: ctx.city ?? ctx.to ?? null,
+    };
+    // source = "youtube" when the visit came from YouTube (session cookie from the middleware)
+    const source = parseSource(req.cookies.get(SOURCE_COOKIE)?.value);
+    let { error } = await supabase.from("affiliate_clicks").insert(source ? { ...row, source } : row);
+    // before migration 013 there's no source column: still log the click without it
+    if (error && source && /source/i.test(error.message)) ({ error } = await supabase.from("affiliate_clicks").insert(row));
     if (error) console.warn("[out] click not logged:", error.message);
   } catch (e) {
     console.warn("[out] click not logged:", (e as Error).message); // never block the redirect

@@ -17,7 +17,7 @@ export const CONTENT_UPDATED = {
   guides: "2026-11-27", // default for every /guides/[country] page and the /guides index
   home: "2026-11-27",
   explore: "2026-11-27",
-  legal: "2026-11-30", // /terms and /privacy
+  legal: "2026-12-08", // /terms and /privacy
   itineraries: "2026-11-29", // /guides/[country]/[n]-day-itinerary
   cities: "2026-11-29", // /guides/[country]/[city]
   dayPlans: "2026-12-08", // hand-written city day plans, e.g. /guides/south-korea/seoul-3-day-itinerary

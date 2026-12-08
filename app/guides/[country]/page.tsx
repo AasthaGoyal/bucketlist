@@ -18,6 +18,8 @@ import { PinButton } from "@/components/guide/PinButton";
 import { shareMetadata } from "@/lib/guide/share-card";
 import { itineraryLengths, itineraryPath } from "@/lib/guide/itineraries";
 import { dayPlanPath, dayPlansFor } from "@/lib/guide/city-day-plans";
+import { VideoSection } from "@/components/guide/VideoSection";
+import { videosForCountry } from "@/lib/guide/videos";
 import { cityPath, hasCityPages } from "@/lib/guide/cities";
 import { areaOf, enabledPartnerIds, pickPartner, pickPartners, welcomePickup } from "@/lib/affiliates";
 import { AffiliateDisclosure, AffiliateLink } from "@/components/affiliate/AffiliateLink";
@@ -138,6 +140,13 @@ export default async function GuidePage({ params }: Props) {
           </div>
         </div>
       </header>
+
+      {videosForCountry(c.id).map((v) => (
+        <div key={v.id} className="space-y-2">
+          <VideoSection video={v} heading={`Watch ${v.label}`} />
+          <Link href={v.page} className="text-sm font-semibold text-brand underline underline-offset-4">Read the full day-by-day plan →</Link>
+        </div>
+      ))}
 
       <section aria-labelledby="when" className="space-y-4">
         <h2 id="when" className="font-display text-2xl font-bold text-brand sm:text-3xl">Best time to visit {c.name}</h2>
