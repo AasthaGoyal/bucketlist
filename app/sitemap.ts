@@ -35,7 +35,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...COUNTRIES.filter((c) => CITY_COUNTRY_IDS.includes(c.id)).flatMap((c) =>
       c.highlights.map((h) => ({ url: `${SITE_URL}${cityPath(c, h)}`, lastModified: d(CONTENT_UPDATED.cities), changeFrequency: "monthly" as const, priority: 0.6 })),
     ),
-    ...CITY_DAY_PLANS.map((p) => ({ url: `${SITE_URL}${dayPlanPath(p)}`, lastModified: d(CONTENT_UPDATED.dayPlans), changeFrequency: "monthly" as const, priority: 0.7 })),
+    ...CITY_DAY_PLANS.map((p) => ({ url: `${SITE_URL}${dayPlanPath(p)}`, lastModified: d(p.updated), changeFrequency: "monthly" as const, priority: 0.7 })),
     ...blog,
     ...(allVideos().length ? [{ url: `${SITE_URL}/videos`, lastModified: d(allVideos()[0].publishedAt.slice(0, 10)), changeFrequency: "weekly" as const, priority: 0.6 }] : []),
     { url: `${SITE_URL}/explore`, lastModified: d(CONTENT_UPDATED.explore), changeFrequency: "monthly", priority: 0.6 },

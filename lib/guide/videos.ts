@@ -46,6 +46,18 @@ export const VIDEOS: Video[] = [
     publishedAt: "2026-12-08T06:21:19Z",
     duration: "PT2M55S",
   },
+  {
+    id: "10Io8cFhGK8",
+    title: "Tokyo in 3 Days: Do It in THIS Order (Cherry Blossom Tips) 🇯🇵",
+    description:
+      "A 3-day Tokyo route with one side of the city per day: Asakusa, Ueno and Akihabara, then Meiji Jingu, Harajuku and Shibuya Sky at sunset, then Tsukiji, teamLab, Ginza and Tokyo Tower.",
+    page: "/guides/japan/tokyo-3-day-itinerary",
+    countryId: "japan",
+    city: "Tokyo",
+    label: "the 3-day Tokyo route",
+    publishedAt: "2026-12-10T22:00:24Z",
+    duration: "PT8M4S",
+  },
 ];
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

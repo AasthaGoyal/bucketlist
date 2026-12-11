@@ -71,4 +71,13 @@ describe("videos data", () => {
     expect(YOUTUBE_CHANNEL.url).toBe("https://www.youtube.com/@bucketlisttravellers-z8l");
     expect(YOUTUBE_CHANNEL.id).toBe("UC9La6lpEfZboLKVfCDERrSA");
   });
+
+  it("Tokyo: the facts from YouTube and /yt/tokyo", () => {
+    const v = videoForPage("/guides/japan/tokyo-3-day-itinerary")!;
+    expect(v).toMatchObject({ id: "10Io8cFhGK8", publishedAt: "2026-12-10T22:00:24Z", duration: "PT8M4S", city: "Tokyo" });
+    expect(durationLabel(v.duration)).toBe("8:04");
+    expect(shortPath(v)).toBe("/yt/tokyo");
+    expect(youtubeLandingPath(v)).toBe("/guides/japan/tokyo-3-day-itinerary?utm_source=youtube&utm_medium=video&utm_campaign=tokyo");
+    expect(videosForCountry("japan")).toEqual([v]);
+  });
 });

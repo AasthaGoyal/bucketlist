@@ -269,7 +269,12 @@ export function outHref(partnerId: string, ctx: LinkContext, page: string): stri
  * Partners whose ready-made product links (which already carry our tracking, e.g. Viator API productUrl)
  * may pass through /api/out. Only these hosts: anything else is refused, so /api/out can't be an open redirect.
  */
-const PRODUCT_HOSTS: Record<string, string[]> = { viator: ["viator.com"] };
+const PRODUCT_HOSTS: Record<string, string[]> = {
+  viator: ["viator.com"],
+  // the user's own Travelpayouts short links on hand-written pages (lib/guide/city-day-plans.ts)
+  klook: ["klook.tpk.lv"],
+  airalo: ["airalo.tpk.lv"],
+};
 
 export function allowedProductUrl(partnerId: string, raw: string | null | undefined): string | null {
   if (!raw) return null;

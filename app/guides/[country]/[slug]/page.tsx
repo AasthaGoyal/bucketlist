@@ -60,7 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (r.kind === "dayplan") {
     const { p } = r;
     const url = dayPlanPath(p);
-    return { title: { absolute: p.title }, description: p.description, alternates: { canonical: url }, ...shareMetadata(url, p.title, p.description, CONTENT_UPDATED.dayPlans) };
+    return { title: { absolute: p.title }, description: p.description, alternates: { canonical: url }, ...shareMetadata(url, p.title, p.description, p.updated) };
   }
   const { h } = r;
   const climate = await cityClimate(c, h);

@@ -6,7 +6,7 @@ import { inspoPhoto } from "@/lib/inspiration";
 import { SITE_URL, usd } from "@/lib/guide/guide-page";
 import { dayPlanPath, type CityDayPlan } from "@/lib/guide/city-day-plans";
 import { PinButton } from "@/components/guide/PinButton";
-import { areaOf, enabledPartnerIds, pickPartner } from "@/lib/affiliates";
+import { areaOf, enabledPartnerIds, partnerById, pickPartner } from "@/lib/affiliates";
 import { AffiliateDisclosure, AffiliateLink } from "@/components/affiliate/AffiliateLink";
 import { TIERS } from "@/components/guide/GuideParts";
 import { VideoSection } from "@/components/guide/VideoSection";
@@ -32,6 +32,10 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
   const esim = pickPartner("esim", area, enabled, { country: c.name });
   const insurance = pickPartner("insurance", area, enabled, { country: c.name });
   const ctx = { city: p.city, country: c.name };
+  // the plan's own partner links (e.g. the user's Klook / Airalo short links) win over the generic search templates
+  const ownTours = p.links?.tours && partnerById(p.links.tours.partner) ? p.links.tours : null;
+  const ownEsim = p.links?.esim && partnerById(p.links.esim.partner) ? p.links.esim : null;
+  const cta = p.ctaLabel ?? "Customise this trip";
 
   const jsonLd = [
     {
@@ -86,7 +90,7 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
             <span className="rounded-full bg-leaf-tint px-3 py-1 text-sea">💵 From {usd(totals[0])} per person</span>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href={cityPlanHref(p)} rel="nofollow" className="btn-cta mt-2 inline-flex px-6 py-3">Customise this trip →</Link>
+            <Link href={cityPlanHref(p)} rel="nofollow" className="btn-cta mt-2 inline-flex px-6 py-3">{cta} →</Link>
             <PinButton pagePath={path} description={p.description} />
           </div>
         </div>
@@ -108,16 +112,26 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
                   <li key={s.name}>
                     <p className="font-semibold">{s.name}</p>
                     <p className="text-muted">{s.what}</p>
+                    {s.book && ownTours && (
+                      <AffiliateLink partner={ownTours.partner} url={ownTours.url} ctx={ctx} page={path} className="mt-1 inline-flex text-sm font-semibold text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand">
+                        🎟️ Tickets on {partnerById(ownTours.partner)!.label}
+                      </AffiliateLink>
+                    )}
                   </li>
                 ))}
               </ol>
             </li>
           ))}
         </ol>
-        {(hotel || tours) && (
+        {p.ticketBudget && <p className="card p-4 font-semibold">🎟️ Ticket budget: <span className="font-normal">{p.ticketBudget}</span></p>}
+        {(hotel || tours || ownTours) && (
           <p className="flex flex-wrap gap-x-5 gap-y-1">
             {hotel && <AffiliateLink partner={hotel.id} ctx={ctx} page={path}>🏨 Where to stay in {p.city}</AffiliateLink>}
-            {tours && <AffiliateLink partner={tours.id} ctx={ctx} page={path}>🎟️ Book tours in {p.city}</AffiliateLink>}
+            {ownTours ? (
+              <AffiliateLink partner={ownTours.partner} url={ownTours.url} ctx={ctx} page={path}>🎟️ Book tours in {p.city}</AffiliateLink>
+            ) : (
+              tours && <AffiliateLink partner={tours.id} ctx={ctx} page={path}>🎟️ Book tours in {p.city}</AffiliateLink>
+            )}
           </p>
         )}
       </section>
@@ -132,13 +146,17 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
             </li>
           ))}
         </ul>
-        {(esim || insurance) && (
+        {(esim || ownEsim || insurance) && (
           <p className="flex flex-wrap gap-x-5 gap-y-1">
-            {esim && <AffiliateLink partner={esim.id} ctx={{ country: c.name }} page={path}>📶 Get a {c.name} eSIM ({esim.label})</AffiliateLink>}
+            {ownEsim ? (
+              <AffiliateLink partner={ownEsim.partner} url={ownEsim.url} ctx={{ country: c.name }} page={path}>📶 Get a {c.name} eSIM ({partnerById(ownEsim.partner)!.label})</AffiliateLink>
+            ) : (
+              esim && <AffiliateLink partner={esim.id} ctx={{ country: c.name }} page={path}>📶 Get a {c.name} eSIM ({esim.label})</AffiliateLink>
+            )}
             {insurance && <AffiliateLink partner={insurance.id} ctx={{ country: c.name }} page={path}>🛡️ Travel insurance ({insurance.label})</AffiliateLink>}
           </p>
         )}
-        {(hotel || tours || esim || insurance) && <AffiliateDisclosure />}
+        {(hotel || tours || ownTours || esim || ownEsim || insurance) && <AffiliateDisclosure />}
       </section>
 
       <section aria-labelledby="cost" className="space-y-4">
@@ -167,7 +185,8 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
       </section>
 
       <p className="text-xs text-muted">
-        Opening days, ceremony times, visiting hours and show times can change: check before you go. Sources:{" "}
+        {p.checkedNote ?? "Opening days, ceremony times, visiting hours and show times can change: check before you go."}
+        {p.sources.length > 0 && " Sources: "}
         {p.sources.map((src, i) => (
           <span key={src.url}>
             {i > 0 && " · "}
@@ -179,7 +198,7 @@ export function CityDayPlanPage({ c, p }: { c: Country; p: CityDayPlan }) {
       <section className="rounded-3xl bg-sun-tint p-6 text-center sm:p-10">
         <h2 className="font-display text-2xl font-bold text-brand sm:text-3xl">Make it yours</h2>
         <p className="mx-auto mt-2 max-w-xl">Add {p.city} to the planner, pick your dates and style, and change anything you like.</p>
-        <Link href={cityPlanHref(p)} rel="nofollow" className="btn-cta mt-4 inline-flex px-6 py-3">Customise this trip →</Link>
+        <Link href={cityPlanHref(p)} rel="nofollow" className="btn-cta mt-4 inline-flex px-6 py-3">{cta} →</Link>
         <p className="mt-4 text-sm">
           <Link href={`/guides/${c.id}`} className="text-brand underline underline-offset-4">{c.name} travel guide: weather, costs and more places</Link>
         </p>
