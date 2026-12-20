@@ -3,7 +3,8 @@
  * (standard class, incl. any compulsory seat reservation) and are labelled as estimates in the UI.
  * `stations` are in travel order; a route matches a leg when both ends of the leg are near two of its stations.
  */
-export type Station = { name: string; lat: number; lng: number };
+/** A stop on the line. `aliases`: other names our places use for it ("Luzern", "Shin-Osaka"). */
+export type Station = { name: string; lat: number; lng: number; aliases?: string[] };
 
 export type ScenicRoute = {
   id: string;
@@ -21,9 +22,11 @@ export type ScenicRoute = {
   bookingUrl: string;
   /** Train category codes as they appear in the Swiss timetable (transport.opendata.ch). */
   sbbCategories?: string[];
+  /** Set when the whole route's durationMin was checked against a timetable. */
+  checked?: { source: string; date: string };
 };
 
-const s = (name: string, lat: number, lng: number): Station => ({ name, lat, lng });
+const s = (name: string, lat: number, lng: number, aliases?: string[]): Station => ({ name, lat, lng, ...(aliases ? { aliases } : {}) });
 
 export const SCENIC_ROUTES: ScenicRoute[] = [
   {
@@ -53,15 +56,15 @@ export const SCENIC_ROUTES: ScenicRoute[] = [
   },
   {
     id: "luzern-interlaken", name: "Luzern–Interlaken Express", emoji: "🚆", mode: "train", countries: ["CH"],
-    stations: [s("Lucerne", 47.0502, 8.3093), s("Lungern", 46.7858, 8.1597), s("Brünig", 46.757, 8.138), s("Brienz", 46.7542, 8.0368), s("Interlaken", 46.6863, 7.8632)],
-    durationMin: 110, costUsd: [35, 50],
+    stations: [s("Lucerne", 47.0502, 8.3093, ["Luzern"]), s("Lungern", 46.7858, 8.1597), s("Brünig", 46.757, 8.138), s("Brienz", 46.7542, 8.0368), s("Interlaken", 46.6863, 7.8632, ["Interlaken Ost"])],
+    durationMin: 108, checked: { source: "https://transport.opendata.ch/ (official Swiss timetable: Luzern 09:06 → Interlaken Ost 10:54, hourly, direct)", date: "2026-12-20" }, costUsd: [35, 50],
     why: "Seven lakes, the Brünig Pass and the turquoise Lake Brienz in under two hours.",
     seat: "Window seat; the lakes appear on both sides.",
-    reservation: "none", bookingUrl: "https://www.sbb.ch/en", sbbCategories: ["LIX"],
+    reservation: "none", bookingUrl: "https://www.sbb.ch/en", sbbCategories: ["LIX", "PE"],
   },
   {
     id: "gotthard-panorama", name: "Gotthard Panorama Express", emoji: "⛴️", mode: "boat+train", countries: ["CH"],
-    stations: [s("Lucerne", 47.0502, 8.3093), s("Flüelen", 46.9046, 8.6236), s("Göschenen", 46.6672, 8.5878), s("Bellinzona", 46.1955, 9.0294), s("Lugano", 46.0037, 8.9511)],
+    stations: [s("Lucerne", 47.0502, 8.3093, ["Luzern"]), s("Flüelen", 46.9046, 8.6236), s("Göschenen", 46.6672, 8.5878), s("Bellinzona", 46.1955, 9.0294), s("Lugano", 46.0037, 8.9511)],
     durationMin: 330, costUsd: [130, 220],
     why: "A paddle-steamer across Lake Lucerne, then the historic Gotthard line's spiral tunnels down to Italian-speaking Ticino.",
     seat: "Left side on the train heading south for the Wassen church views.",
@@ -122,7 +125,7 @@ export const SCENIC_ROUTES: ScenicRoute[] = [
   },
   {
     id: "tokaido-shinkansen", name: "Tokaido Shinkansen", emoji: "🚄", mode: "train", countries: ["JP"],
-    stations: [s("Tokyo", 35.6812, 139.7671), s("Odawara", 35.2564, 139.1553), s("Shin-Fuji", 35.1427, 138.6633), s("Nagoya", 35.1709, 136.8815), s("Kyoto", 34.9858, 135.7588), s("Osaka", 34.7335, 135.5003)],
+    stations: [s("Tokyo", 35.6812, 139.7671), s("Odawara", 35.2564, 139.1553), s("Shin-Fuji", 35.1427, 138.6633), s("Nagoya", 35.1709, 136.8815), s("Kyoto", 34.9858, 135.7588), s("Osaka", 34.7335, 135.5003, ["Shin-Osaka"])],
     durationMin: 135, costUsd: [90, 140],
     why: "The bullet train at 285 km/h, with a clear-day view of Mt Fuji about 40 minutes out of Tokyo.",
     seat: "Seat E (right side heading west to Kyoto) for Mt Fuji.",

@@ -2,10 +2,11 @@
  * How to get between two stops: a scenic option (when a famous route links them) plus the fastest sensible option,
  * estimated from distance and country. All times/prices are approximate; live Swiss timetables can refine them.
  */
-import { SCENIC_ROUTES, RAIL_PASSES, type ScenicRoute } from "./guide/scenic-routes";
+import { SCENIC_ROUTES, RAIL_PASSES, type ScenicRoute, type Station } from "./guide/scenic-routes";
 import { km } from "./route";
 import { fmtDuration } from "./itinerary";
-import { knownLeg } from "./known-legs";
+import { knownLeg, type LocalPrice } from "./known-legs";
+import { FALLBACK_RATES } from "./fx";
 
 export type LegPlace = { name: string; lat: number; lng: number; iso2: string };
 
@@ -26,6 +27,12 @@ export type LegOption = {
   season?: string;
   routeId?: string;
   links: { label: string; url: string }[];
+  /** Set when the time comes from a checked source (lib/known-legs.ts or a checked scenic route), not the distance formula. */
+  verified?: { sources: string[]; checked: string; priceChecked: boolean };
+  /** The time is the fastest service ("from 3 h 23"); typical journeys take longer. */
+  fromOnly?: boolean;
+  /** The sourced fare in local currency, e.g. "¥1,280". */
+  priceLocal?: string;
 };
 
 export type Leg = { from: LegPlace; to: LegPlace; km: number; options: LegOption[]; chosen: string };
@@ -75,10 +82,23 @@ function cumulativeKm(r: ScenicRoute) {
   return out;
 }
 
+const plain = (s: string) => norm(s).replace(/\./g, "").replace(/\s+/g, " ");
+
+/** True when the place IS this station (by name or alias), not just near it: Nara is 28 km from Osaka but not on the Shinkansen. */
+export function isStation(st: Station, p: Pick<LegPlace, "name">) {
+  const n = plain(p.name);
+  return [st.name, ...(st.aliases ?? [])].some((a) => {
+    const s = plain(a);
+    return n === s || n.startsWith(`${s} `) || n.startsWith(`${s},`);
+  });
+}
+
+/** The route's station for this place: same name (or alias) and within MATCH_KM, else -1. */
 function nearestStation(r: ScenicRoute, p: LegPlace) {
   let best = -1;
   let bestKm = Infinity;
   r.stations.forEach((st, i) => {
+    if (!isStation(st, p)) return;
     const d = km(st, p);
     if (d < bestKm) [best, bestKm] = [i, d];
   });
@@ -111,6 +131,8 @@ export function scenicOptions(from: LegPlace, to: LegPlace): LegOption[] {
       season: r.season,
       routeId: r.id,
       links: [{ label: "Book / timetable", url: r.bookingUrl }, rome2rio(from, to)],
+      // only the whole route's time is checked; a section's time is a share of it (an estimate)
+      ...(r.checked && share > 0.95 ? { verified: { sources: [r.checked.source], checked: r.checked.date, priceChecked: false } } : {}),
     });
   }
   return out.sort((a, b) => a.durationMin - b.durationMin);
@@ -182,7 +204,7 @@ export function everydayOptions(from: LegPlace, to: LegPlace): LegOption[] {
       costUsd: [round5(Math.max(8, 0.06 * d)), round5(Math.max(20, 0.14 * d))], links: [rome2rio(from, to)] });
   }
 
-  return withKnownTimes(from, to, d, opts).sort((a, b) => a.durationMin - b.durationMin);
+  return opts.sort((a, b) => a.durationMin - b.durationMin);
 }
 
 /** Estimated prices per kind (same formulas as above), for legs whose time we know from a timetable. */
@@ -194,17 +216,45 @@ function estimateCost(kind: LegKind, d: number): [number, number] {
   return [round5(Math.max(8, 0.06 * d)), round5(Math.max(20, 0.14 * d))];
 }
 
-/** Checked timetable times (lib/known-legs.ts) replace the estimates of the same kind; slow estimates of other kinds go. */
-function withKnownTimes(from: LegPlace, to: LegPlace, d: number, opts: LegOption[]): LegOption[] {
+const CURRENCY_SIGN: Record<string, string> = { JPY: "¥", EUR: "€", CHF: "CHF ", NZD: "NZ$", GBP: "£" };
+
+function fmtLocal(p: LocalPrice) {
+  const f = (n: number) => `${CURRENCY_SIGN[p.currency] ?? `${p.currency} `}${n.toLocaleString("en-US")}`;
+  return `${p.min === p.max ? f(p.min) : `${f(p.min)}–${f(p.max)}`}${p.plus ? ` + ${p.plus}` : ""}`;
+}
+
+/** A sourced local fare in USD at the fixed fallback rates (rounded out to whole dollars). */
+export function localToUsd(p: LocalPrice): [number, number] {
+  const rate = FALLBACK_RATES[p.currency] ?? 1;
+  return [Math.max(1, Math.floor(p.min / rate)), Math.max(1, Math.ceil(p.max / rate))];
+}
+
+/**
+ * Verified overrides (lib/known-legs.ts) for this leg, or null. They win over every estimate: when a leg is listed,
+ * only its checked options are offered. Ids stay unique when two options share a kind (JR and Kintetsu to Nara).
+ */
+export function verifiedOptions(from: LegPlace, to: LegPlace): LegOption[] | null {
   const known = knownLeg(from.name, to.name);
-  if (!known) return opts;
-  const checked: LegOption[] = known.options.map((o) => ({
-    changes: null, live: false, id: o.kind, kind: o.kind, emoji: o.emoji, title: o.title, durationMin: o.durationMin,
-    costUsd: estimateCost(o.kind, d), links: [o.link, rome2rio(from, to)],
-  }));
-  const fastest = Math.min(...checked.map((o) => o.durationMin));
-  const kinds = new Set(checked.map((o) => o.id));
-  return [...checked, ...opts.filter((o) => !kinds.has(o.id) && !(o.kind === "bus" && o.durationMin > fastest))];
+  if (!known) return null;
+  const d = km(from, to);
+  // without a sourced fare, use the planner's own estimate for that kind of transport (Swiss rail rates for Swiss legs)
+  const estimates = everydayOptions(from, to);
+  const estimate = (kind: LegKind) => estimates.find((e) => e.kind === kind)?.costUsd ?? (kind === "highspeed" ? estimates.find((e) => e.kind === "train")?.costUsd : undefined) ?? estimateCost(kind, d);
+  const seen = new Map<string, number>();
+  return known.options
+    .map((o): LegOption => {
+      const n = (seen.get(o.kind) ?? 0) + 1;
+      seen.set(o.kind, n);
+      return {
+        id: n === 1 ? o.kind : `${o.kind}-${n}`, kind: o.kind, emoji: o.emoji, title: known.reversed && o.back ? o.back : o.title, durationMin: o.durationMin,
+        changes: o.changes ?? null, live: false, fromOnly: o.fromOnly,
+        costUsd: o.price ? localToUsd(o.price) : estimate(o.kind),
+        priceLocal: o.price ? fmtLocal(o.price) : undefined,
+        links: [o.link, rome2rio(from, to)],
+        verified: { sources: known.sources, checked: known.checked, priceChecked: !!o.price && !o.price.plus },
+      };
+    })
+    .sort((a, b) => a.durationMin - b.durationMin);
 }
 
 // ───────────── choosing ─────────────
@@ -222,7 +272,7 @@ export function chooseDefault(options: LegOption[], interests: string[] = [], ty
 }
 
 export function legBetween(from: LegPlace, to: LegPlace, interests: string[] = [], types: string[] = []): Leg {
-  const options = [...scenicOptions(from, to), ...everydayOptions(from, to)];
+  const options = verifiedOptions(from, to) ?? [...scenicOptions(from, to), ...everydayOptions(from, to)];
   return { from, to, km: km(from, to), options, chosen: chooseDefault(options, interests, types) };
 }
 
@@ -233,9 +283,9 @@ export function chosenOption(leg: Pick<Leg, "options" | "chosen">) {
 /** "🚆 1 h 48 · direct · ~$35–45" */
 export function optionSummary(o: LegOption, money: (usd: number) => string) {
   const parts = [
-    `${o.emoji} ${fmtDuration(o.durationMin)}`,
+    `${o.emoji} ${o.fromOnly ? "from " : ""}${fmtDuration(o.durationMin)}`,
     o.changes === 0 ? "direct" : o.changes ? `${o.changes} change${o.changes > 1 ? "s" : ""}` : null,
-    `~${money(o.costUsd[0])}${o.costUsd[1] > o.costUsd[0] ? `–${money(o.costUsd[1])}` : ""}`,
+    o.priceLocal ?? `~${money(o.costUsd[0])}${o.costUsd[1] > o.costUsd[0] ? `–${money(o.costUsd[1])}` : ""}`,
   ];
   return parts.filter(Boolean).join(" · ");
 }

@@ -86,3 +86,31 @@ describe("live Swiss timetable", () => {
     expect(applyLive(leg, wrong).options.find((o) => o.kind === "train")!.live).toBe(false);
   });
 });
+
+describe("verified legs and station matching", () => {
+  const P = (name: string, lat: number, lng: number, iso2: string): LegPlace => ({ name, lat, lng, iso2 });
+  const kyoto = P("Kyoto", 35.0116, 135.7681, "JP");
+  const nara = P("Nara", 34.685, 135.805, "JP");
+  const osaka = P("Osaka", 34.6937, 135.5023, "JP");
+  const hakone = P("Hakone", 35.232, 139.107, "JP");
+  const tokyo = P("Tokyo", 35.6762, 139.6503, "JP");
+
+  it("a named train only matches places that are its stations, not places near them", () => {
+    expect(scenicOptions(kyoto, nara)).toHaveLength(0); // Nara is 28 km from Shin-Osaka but not on the Shinkansen
+    expect(scenicOptions(tokyo, hakone)).toHaveLength(0); // Hakone isn't Odawara
+    expect(scenicOptions(kyoto, osaka)[0]?.routeId).toBe("tokaido-shinkansen");
+  });
+
+  it("verified overrides replace every estimate and carry their source", () => {
+    const leg = legBetween(kyoto, nara);
+    expect(leg.options.every((o) => o.verified?.sources.length)).toBe(true);
+    expect(leg.options.map((o) => [o.durationMin, o.priceLocal])).toEqual([[35, "¥1,280"], [45, "¥720"]]);
+    expect(new Set(leg.options.map((o) => o.id)).size).toBe(2);
+    const amalfi = legBetween(P("Rome", 41.9, 12.5, "IT"), P("Amalfi Coast", 40.634, 14.602, "IT"));
+    expect(chosenOption(amalfi).durationMin).toBe(210);
+    expect(amalfi.options.some((o) => !o.verified)).toBe(false);
+    const back = legBetween(P("Amalfi Coast", 40.634, 14.602, "IT"), P("Rome", 41.9, 12.5, "IT"));
+    expect(chosenOption(back).title).toMatch(/^Travelmar ferry from Amalfi/);
+  });
+});
+

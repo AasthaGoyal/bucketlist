@@ -7,13 +7,57 @@ import { ITINERARY_INTROS } from "@/lib/guide/itinerary-intros";
 import { STOP_NOTES } from "@/lib/guide/itinerary-extras";
 import { CITY_COUNTRY_IDS, cityArrival, cityBySlug, cityDescription, citySlug, cityTitle } from "@/lib/guide/cities";
 import { localTip } from "@/lib/guide/local-tips";
-import { legBetween, nzIsland } from "@/lib/transport";
+import { isStation, legBetween, nzIsland } from "@/lib/transport";
+import { SCENIC_ROUTES } from "@/lib/guide/scenic-routes";
 import { SEO_DESC_MAX, SEO_DESC_MIN, SEO_TITLE_MAX } from "@/lib/guide/guide-page";
 
 const get = (id: string) => COUNTRIES.find((c) => c.id === id)!;
 const names = (id: string, n: number) => planItinerary(get(id), n).stops.map((s) => s.place.name);
 
 describe("itinerary pages", () => {
+  it("New Zealand pages sleep in Te Anau for Milford Sound and finish back in Queenstown (DOC: 4 h 30 each way)", () => {
+    for (const n of itineraryLengths(get("new-zealand"))) {
+      const p = planItinerary(get("new-zealand"), n);
+      const [milford, back] = p.stops.slice(-2);
+      expect(milford.label).toBe("Te Anau and Milford Sound");
+      expect(milford.stayAt?.name).toBe("Te Anau");
+      expect(milford.arrival?.from).toBe("Queenstown");
+      expect(back.place.name).toBe("Queenstown");
+      expect(back.returning).toBe(true);
+      expect(back.arrival?.from).toBe("Te Anau");
+      expect(p.stops.every((s) => !s.arrival || s.arrival.durationMin < 270 || s.arrival.kind === "flight"), `NZ ${n}`).toBe(true);
+    }
+    const p10 = planItinerary(get("new-zealand"), 10);
+    expect(p10.stops.map((s) => [s.label ?? s.place.name, s.firstDay, s.lastDay])).toEqual([
+      ["Auckland", 1, 2], ["Rotorua", 3, 4], ["Wellington", 5, 6], ["Queenstown", 7, 8], ["Te Anau and Milford Sound", 9, 9], ["Back to Queenstown", 10, 10],
+    ]);
+    expect(routeSentence(p10)).not.toMatch(/Queenstown.*Queenstown/);
+  });
+
+  it("Italy 10 starts on the Amalfi Coast (fly into Naples) and France 10 skips Mont-Saint-Michel, so no day has 5–6 hours of travel", () => {
+    const it10 = planItinerary(get("italy"), 10);
+    expect(it10.stops.map((s) => [s.place.name, s.days])).toEqual([["Amalfi Coast", 3], ["Rome", 3], ["Florence", 2], ["Venice", 2]]);
+    expect(it10.openJaw).toEqual({ start: "Amalfi Coast", flyInto: "Naples", flyHomeFrom: "Venice" });
+    const fr10 = planItinerary(get("france"), 10);
+    expect(fr10.stops.map((s) => [s.place.name, s.days])).toEqual([["Paris", 4], ["Lyon", 2], ["Provence", 2], ["Nice", 2]]);
+    for (const p of [it10, fr10]) expect(longestLegMin(p.stops)).toBeLessThanOrEqual(210);
+  });
+
+  it("no leg uses a named train unless both stops are on its line", () => {
+    for (const { country, days } of allItineraryPages()) {
+      for (const s of planItinerary(country, days).stops) {
+        if (s.arrival?.kind !== "scenic") continue;
+        const route = SCENIC_ROUTES.find((r) => r.id === s.arrival!.routeId)!;
+        for (const end of [s.arrival.from, s.stayAt?.name ?? s.place.name]) {
+          expect(route.stations.some((st) => isStation(st, { name: end })), `${country.id} ${days}: ${end} on ${route.name}`).toBe(true);
+        }
+      }
+    }
+    const nara = planItinerary(get("japan"), 14).stops.find((s) => s.place.name === "Nara")!;
+    expect(nara.arrival!.title).not.toMatch(/Shinkansen/);
+    expect(nara.arrival!.verified).toBeTruthy();
+  });
+
   it("10 countries, up to 3 searched lengths each, inside each country's min–max", () => {
     expect(ITINERARY_COUNTRY_IDS).toHaveLength(10);
     for (const id of ITINERARY_COUNTRY_IDS) {
@@ -33,19 +77,22 @@ describe("itinerary pages", () => {
     expect(parseItinerarySlug(get("japan"), "kyoto")).toBeNull();
   });
 
-  it("every plan uses exactly its days, starts at the gateway (or its open-jaw start), never repeats a place", () => {
+  it("every plan uses exactly its days, starts at the gateway (or its open-jaw start), only repeats a place to fly home from it", () => {
     for (const { country, days } of allItineraryPages()) {
       const p = planItinerary(country, days);
       expect(p.stops.reduce((s, x) => s + x.days, 0), `${country.id} ${days}`).toBe(days);
       expect(p.stops[0].place.name).toBe(p.openJaw?.start ?? country.gateway);
-      expect(new Set(p.stops.map((s) => s.place.name)).size).toBe(p.stops.length);
+      const visits = p.stops.filter((s) => !s.returning);
+      expect(new Set(visits.map((s) => s.place.name)).size).toBe(visits.length);
+      for (const s of p.stops.filter((x) => x.returning)) expect(s, `${country.id} ${days}`).toBe(p.stops.at(-1));
       expect(p.stops.at(-1)!.lastDay).toBe(days);
       expect(p.totals[0]).toBeLessThan(p.totals[1]);
     }
   });
 
   it("short side trips sit next to their base, not after a detour", () => {
-    expect(names("new-zealand", 7)).toEqual(["Auckland", "Queenstown", "Milford Sound"]);
+    const ch7 = names("switzerland", 5);
+    expect(ch7.indexOf("Lauterbrunnen")).toBe(ch7.indexOf("Interlaken") + 1);
     const pt = names("portugal", 7);
     expect(pt.indexOf("Sintra")).toBe(pt.indexOf("Lisbon") + 1);
     const ch = names("switzerland", 7);

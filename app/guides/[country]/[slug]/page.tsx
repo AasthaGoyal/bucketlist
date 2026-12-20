@@ -7,7 +7,7 @@ import type { Country, Highlight } from "@/lib/guide/destinations";
 import { flag } from "@/lib/guide/search";
 import { HERO_SIZES, inspoPhoto, inspoSrcSet } from "@/lib/inspiration";
 import { bestLabel } from "@/lib/climate";
-import { optionSummary } from "@/lib/transport";
+import { optionSummary, type LegOption } from "@/lib/transport";
 import { CONTENT_UPDATED, SITE_URL, bestMonthsFor, guideCountry, planHref, timingSentence, usd } from "@/lib/guide/guide-page";
 import { shareMetadata } from "@/lib/guide/share-card";
 import { PinButton } from "@/components/guide/PinButton";
@@ -108,6 +108,25 @@ function placeLink(c: Country, h: Highlight) {
   );
 }
 
+/** "(estimate)", or "(time checked 20 Dec 2026, source)" for a verified leg. */
+function LegSource({ o }: { o: LegOption }) {
+  if (!o.verified) return <span className="text-xs">(estimate)</span>;
+  const date = new Date(`${o.verified.checked}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const links = o.verified.sources.filter((u) => u.startsWith("http"));
+  const href = links[0] ?? (o.verified.sources[0]?.match(/https?:\/\/\S+/)?.[0] ?? null);
+  return (
+    <span className="text-xs">
+      ({o.verified.priceChecked ? "time and fare" : "time"} checked {date}
+      {href && (
+        <>
+          , <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">source</a>
+        </>
+      )}
+      {!o.verified.priceChecked && "; price is an estimate"})
+    </span>
+  );
+}
+
 // ───────────────────────── itinerary ─────────────────────────
 
 /** Places that read with "the" in a sentence ("ends in the Algarve"). */
@@ -140,7 +159,7 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
   const noteFor = (s: (typeof plan.stops)[number]) => STOP_NOTES[stopKey(c.id, s.place.name)];
   const focusName = FOCUS_STOP[pageKey(c.id, days)];
   const focus = focusName ? plan.stops.find((s) => s.place.name === focusName) : undefined;
-  const todo = plan.stops.map((s) => ({ stop: s, list: THINGS_TO_DO[stopKey(c.id, s.place.name)] })).filter((x) => x.list);
+  const todo = plan.stops.filter((s) => !s.returning).map((s) => ({ stop: s, list: THINGS_TO_DO[stopKey(c.id, s.place.name)] })).filter((x) => x.list);
   const sources: Source[] = [];
   for (const s of plan.stops) for (const src of noteFor(s)?.sources ?? []) if (!sources.some((x) => x.url === src.url)) sources.push(src);
   for (const { list } of todo) for (const src of list!.sources) if (!sources.some((x) => x.url === src.url)) sources.push(src);
@@ -156,13 +175,13 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
       touristType: ["Backpacker", "Comfortable", "Luxury"],
       itinerary: {
         "@type": "ItemList",
-        numberOfItems: plan.stops.length,
-        itemListElement: plan.stops.map((s, i) => ({
+        numberOfItems: plan.stops.filter((s) => !s.returning).length,
+        itemListElement: plan.stops.filter((s) => !s.returning).map((s, i) => ({
           "@type": "ListItem",
           position: i + 1,
           item: {
             "@type": "TouristDestination",
-            name: `${s.place.name}, ${c.name}`,
+            name: `${s.label ?? s.place.name}, ${c.name}`,
             description: `Days ${s.firstDay}–${s.lastDay}: ${s.place.blurb}`,
             geo: { "@type": "GeoCoordinates", latitude: s.place.lat, longitude: s.place.lng },
             ...(hasCityPages(c) ? { url: `${SITE_URL}${cityPath(c, s.place)}` } : {}),
@@ -229,36 +248,38 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
         <h2 id="days" className="font-display text-2xl font-bold text-brand sm:text-3xl">Day by day</h2>
         <ol className="space-y-3">
           {plan.stops.map((s) => {
-            const [tours, more] = pickPartners("tours", area, enabled, stopCtx(s.place.name));
-            const pass = pickPartner("passes", area, enabled, stopCtx(s.place.name));
+            const [tours, more] = s.returning ? [] : pickPartners("tours", area, enabled, stopCtx(s.place.name));
+            const pass = s.returning ? null : pickPartner("passes", area, enabled, stopCtx(s.place.name));
+            const hotelHere = s.returning ? null : hotel;
             const pickupHere = s === plan.stops[0] ? pickup : null;
+            const sleepsIn = s.stayAt?.name ?? s.place.name;
             return (
-              <li key={s.place.name} id={`stop-${s.firstDay}`} className="card scroll-mt-24 space-y-2 p-4">
+              <li key={s.firstDay} id={`stop-${s.firstDay}`} className="card scroll-mt-24 space-y-2 p-4">
                 {s.arrival && (
                   <p className="text-sm text-muted" data-leg-min={s.arrival.durationMin}>
-                    <b className="text-ink">Getting there:</b> {s.arrival.from} → {s.place.name} · {s.arrival.title} · {optionSummary(s.arrival, usd)}{" "}
-                    <span className="text-xs">(estimate)</span>
+                    <b className="text-ink">Getting there:</b> {s.arrival.from} → {sleepsIn} · {s.arrival.title} · {optionSummary(s.arrival, usd)}{" "}
+                    <LegSource o={s.arrival} />
                     {tickets && (
                       <>
                         {" · "}
-                        <AffiliateLink partner={tickets.id} ctx={{ from: s.arrival.from, to: s.place.name, country: c.name }} page={path}>Book tickets</AffiliateLink>
+                        <AffiliateLink partner={tickets.id} ctx={{ from: s.arrival.from, to: sleepsIn, country: c.name }} page={path}>Book tickets</AffiliateLink>
                       </>
                     )}
                   </p>
                 )}
                 <p className="text-lg font-semibold">
-                  {s.firstDay === s.lastDay ? `Day ${s.firstDay}` : `Days ${s.firstDay}–${s.lastDay}`} · 📍 {placeLink(c, s.place)}
+                  {s.firstDay === s.lastDay ? `Day ${s.firstDay}` : `Days ${s.firstDay}–${s.lastDay}`} · 📍 {s.label ?? placeLink(c, s.place)}
                 </p>
-                <p className="text-muted">{s.place.blurb}</p>
-                {noteFor(s) && <p>{noteFor(s)!.text}</p>}
-                {(hotel || tours || pass || pickupHere) && (
+                {!s.returning && <p className="text-muted">{s.place.blurb}{s.stayAt ? `, from a base in ${s.stayAt.name}` : ""}</p>}
+                {!s.returning && noteFor(s) && <p>{noteFor(s)!.text}</p>}
+                {(hotelHere || tours || pass || pickupHere) && (
                   <p className="flex flex-wrap gap-x-5 gap-y-1">
                     {pickupHere && (
                       <AffiliateLink partner={pickupHere.id} ctx={stopCtx(s.place.name)} page={path}>
                         🚕 Airport pickup in {welcomePickup(stopCtx(s.place.name))?.city || s.place.name}
                       </AffiliateLink>
                     )}
-                    {hotel && <AffiliateLink partner={hotel.id} ctx={{ city: s.place.name, country: c.name }} page={path}>🏨 Where to stay in {s.place.name}</AffiliateLink>}
+                    {hotelHere && <AffiliateLink partner={hotelHere.id} ctx={{ city: sleepsIn, country: c.name }} page={path}>🏨 Where to stay in {sleepsIn}</AffiliateLink>}
                     {tours && <AffiliateLink partner={tours.id} ctx={{ city: s.place.name, country: c.name }} page={path}>🎟️ Find tours in {s.place.name}</AffiliateLink>}
                     {more && <AffiliateLink partner={more.id} ctx={stopCtx(s.place.name)} page={path}>or on {more.label}</AffiliateLink>}
                     {pass && <AffiliateLink partner={pass.id} ctx={stopCtx(s.place.name)} page={path}>🎫 {s.place.name} pass ({pass.label})</AffiliateLink>}
@@ -270,9 +291,9 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
         </ol>
         {anyLinks && <AffiliateDisclosure />}
         <p className="text-xs text-muted">
-          Travel times are typical timetable times or the planner&apos;s estimates, and prices are estimates. Check timetables before you book.{" "}
+          Travel times marked &quot;checked&quot; come from the linked timetable or official source; the rest, and most prices, are the planner&apos;s estimates. &quot;From&quot; means the fastest service. Check timetables before you book.{" "}
           {plan.openJaw
-            ? `This route starts in ${plan.openJaw.start} and ends in ${last && THE_PLACES.has(last) ? `the ${last}` : last}: fly into ${plan.openJaw.start} and home from ${plan.openJaw.flyHomeFrom}, so you never have to travel back up the country.`
+            ? `This route starts in ${THE_PLACES.has(plan.openJaw.start) ? `the ${plan.openJaw.start}` : plan.openJaw.start} and ends in ${last && THE_PLACES.has(last) ? `the ${last}` : last}: fly into ${plan.openJaw.flyInto ?? plan.openJaw.start} and home from ${plan.openJaw.flyHomeFrom}, so you never have to travel back up the country.`
             : `Day 1 starts in ${plan.stops[0]?.place.name}, where most travellers arrive.`}
         </p>
       </section>
@@ -507,7 +528,7 @@ async function CityPage({ c, h }: { c: Country; h: Highlight }) {
               {arrival.options.map((o) => (
                 <li key={o.id} className="card p-3">
                   <p className="font-semibold">{o.title}</p>
-                  <p className="text-sm text-muted">{optionSummary(o, usd)} <span className="text-xs">(estimate)</span></p>
+                  <p className="text-sm text-muted">{optionSummary(o, usd)} <LegSource o={o} /></p>
                   {o.links.length > 0 && (
                     <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
                       {o.links.map((l) => (
