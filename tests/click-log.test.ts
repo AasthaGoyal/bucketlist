@@ -64,3 +64,17 @@ describe("partner click logging", () => {
     expect(inserts).toHaveLength(1);
   });
 });
+
+describe("Microsoft Clarity", () => {
+  it("is off without a valid project id", async () => {
+    const { clarityEnabled } = await import("@/lib/clarity");
+    expect(clarityEnabled("")).toBe(false);
+    expect(clarityEnabled("abc def")).toBe(false);
+    expect(clarityEnabled("k8x2m4p9qz")).toBe(true);
+  });
+  it("never runs on the admin, sign-in, sign-up or account pages", async () => {
+    const { clarityBlocked } = await import("@/lib/clarity");
+    for (const p of ["/admin", "/admin/clicks", "/login", "/signup", "/account", "/account/delete"]) expect(clarityBlocked(p), p).toBe(true);
+    for (const p of ["/", "/guides/japan", "/explore", "/accounting-tips", "/administrator"]) expect(clarityBlocked(p), p).toBe(false);
+  });
+});

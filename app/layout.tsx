@@ -5,6 +5,7 @@ import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { FeedbackButton } from "@/components/FeedbackButton";
 import { ClickBeacon } from "@/components/analytics/ClickBeacon";
+import { Clarity } from "@/components/analytics/Clarity";
 import { NativeShell } from "@/components/native/NativeShell";
 import { VercelAnalytics } from "@/components/analytics/VercelAnalytics";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
@@ -60,6 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Footer signedIn={!!user} blog={blogLive} />
         <FeedbackButton signedIn={!!user} />
         <ClickBeacon />
+        <Clarity />
         <VercelAnalytics />
         {gaId && (
           <>
