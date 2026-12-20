@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { COUNTRIES } from "@/lib/guide/destinations";
 import {
+  monthsInWords,
   ITINERARY_COUNTRY_IDS, allItineraryPages, longestLegMin, itineraryDescription, itineraryFaqs, itineraryLengths, itineraryTitle, parseItinerarySlug, planItinerary, routeSentence,
 } from "@/lib/guide/itineraries";
 import { ITINERARY_INTROS } from "@/lib/guide/itinerary-intros";
-import { STOP_NOTES } from "@/lib/guide/itinerary-extras";
+import { PAGE_OVERRIDES, STOP_NOTES } from "@/lib/guide/itinerary-extras";
 import { CITY_COUNTRY_IDS, cityArrival, cityBySlug, cityDescription, citySlug, cityTitle } from "@/lib/guide/cities";
 import { localTip } from "@/lib/guide/local-tips";
 import { isStation, legBetween, nzIsland } from "@/lib/transport";
@@ -15,6 +16,19 @@ const get = (id: string) => COUNTRIES.find((c) => c.id === id)!;
 const names = (id: string, n: number) => planItinerary(get(id), n).stops.map((s) => s.place.name);
 
 describe("itinerary pages", () => {
+  it("FAQ months are written in full, joined with 'and', with the right verb", () => {
+    expect(monthsInWords([4, 9])).toBe("May and October");
+    expect(monthsInWords([3, 4, 10])).toBe("April, May and November");
+    expect(monthsInWords([11, 0, 1])).toBe("December, January and February");
+    expect(monthsInWords([6])).toBe("July");
+    for (const { country, days } of allItineraryPages()) {
+      const when = itineraryFaqs(planItinerary(country, days), { best: [4, 9], shoulder: [] }).find((f) => f.q.startsWith("When is"))!;
+      expect(when.a, `${country.id} ${days}`).toMatch(/^May and October have the most comfortable weather/);
+      expect(when.a).not.toMatch(/[A-Z][a-z]{2}[–,]/);
+      expect(when.a).not.toMatch(/months? (has|is)\b|[a-z]+ and [A-Z][a-z]+ (is|has) /);
+    }
+  });
+
   it("New Zealand pages sleep in Te Anau for Milford Sound and finish back in Queenstown (DOC: 4 h 30 each way)", () => {
     for (const n of itineraryLengths(get("new-zealand"))) {
       const p = planItinerary(get("new-zealand"), n);
@@ -207,5 +221,44 @@ describe("itinerary fixes from the Dec 2026 report", () => {
       const [country, place] = k.split("/");
       expect(get(country).highlights.some((h) => h.name === place), k).toBe(true);
     }
+  });
+});
+
+describe("expanded pages from the 20 Dec 2026 report", () => {
+  const pages = [["new-zealand", 10], ["greece", 7], ["japan", 14]] as const;
+
+  it("have a paragraph for every stop, sourced tips and their own sources line", () => {
+    for (const [id, n] of pages) {
+      const o = PAGE_OVERRIDES[`${id}/${n}`]!;
+      const plan = planItinerary(get(id), n);
+      for (const s of plan.stops.filter((x) => !x.returning)) expect(o.stopText?.[s.label ?? s.place.name], `${id} ${n} ${s.label ?? s.place.name}`).toBeTruthy();
+      expect(o.intro).toBeTruthy();
+      expect(o.sources?.length).toBeGreaterThan(0);
+      for (const t of o.goodToKnow ?? []) {
+        expect(t.sources.length, t.place).toBeGreaterThan(0);
+        // researched tips: never credited to Aastha or written as first-hand experience
+        expect(t.text).not.toMatch(/Aastha|\bI\b|\bwe\b|\bmy\b|\bour\b/i);
+      }
+    }
+  });
+
+  it("New Zealand 10 has one licensed photo per stop, with alt text and size", () => {
+    const o = PAGE_OVERRIDES["new-zealand/10"]!;
+    const plan = planItinerary(get("new-zealand"), 10);
+    for (const s of plan.stops.filter((x) => !x.returning)) {
+      const p = o.photos?.[s.label ?? s.place.name];
+      expect(p, s.label ?? s.place.name).toBeTruthy();
+      expect(p!.raw).toMatch(/^https:\/\/images\.unsplash\.com\//);
+      expect(p!.alt.length).toBeGreaterThan(20);
+      expect(p!.width).toBeGreaterThan(0);
+    }
+    expect(PAGE_OVERRIDES["greece/7"]?.photos).toBeUndefined();
+    expect(PAGE_OVERRIDES["japan/14"]?.photos).toBeUndefined();
+  });
+
+  it("Japan 14 follows the new day plan", () => {
+    expect(planItinerary(get("japan"), 14).stops.map((s) => [s.label ?? s.place.name, s.firstDay, s.lastDay])).toEqual([
+      ["Tokyo", 1, 4], ["Hakone", 5, 5], ["Kyoto", 6, 9], ["Nara", 10, 10], ["Osaka", 11, 12], ["Hiroshima and Miyajima", 13, 14],
+    ]);
   });
 });

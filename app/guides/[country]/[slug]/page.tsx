@@ -16,7 +16,8 @@ import {
   itineraryDescription, itineraryFaqs, itineraryLengths, itineraryPath, itineraryTitle, parseItinerarySlug, planItinerary, routeSentence, similarTrips,
 } from "@/lib/guide/itineraries";
 import { ITINERARY_INTROS } from "@/lib/guide/itinerary-intros";
-import { FOCUS_STOP, PAGE_OVERRIDES, STOP_NOTES, THINGS_TO_DO, pageKey, stopKey, type Source } from "@/lib/guide/itinerary-extras";
+import { FOCUS_STOP, PAGE_OVERRIDES, STOP_NOTES, THINGS_TO_DO, pageKey, stopKey, type Source, type StopPhoto } from "@/lib/guide/itinerary-extras";
+import { UTM, unsplashUrl } from "@/lib/unsplash";
 import { cityArrival, cityBusy, cityBySlug, cityDescription, cityPath, cityTiers, cityTitle, citySlug, hasCityPages } from "@/lib/guide/cities";
 import { cityClimate, cityPhoto, cityTours } from "@/lib/guide/city-extras";
 import { localTip } from "@/lib/guide/local-tips";
@@ -127,6 +128,30 @@ function LegSource({ o }: { o: LegOption }) {
   );
 }
 
+/** A stop's Unsplash photo: below the hero, so lazy-loaded, with fixed 16:9 dimensions and the usual credit. */
+function StopPhotoFigure({ p }: { p: StopPhoto }) {
+  return (
+    <figure className="overflow-hidden rounded-xl">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={unsplashUrl(p.raw, 800, 75, "16:9")}
+        srcSet={`${unsplashUrl(p.raw, 480, 75, "16:9")} 480w, ${unsplashUrl(p.raw, 800, 75, "16:9")} 800w, ${unsplashUrl(p.raw, 1200, 75, "16:9")} 1200w`}
+        sizes="(min-width: 896px) 830px, 92vw"
+        width={800}
+        height={450}
+        alt={p.alt}
+        loading="lazy"
+        decoding="async"
+        className="aspect-video h-auto w-full object-cover"
+      />
+      <figcaption className="mt-1 text-right text-[11px] text-muted">
+        <a href={`${p.authorUrl}?${UTM}`} target="_blank" rel="noopener noreferrer">Photo: {p.author}</a> /{" "}
+        <a href={`https://unsplash.com/?${UTM}`} target="_blank" rel="noopener noreferrer">Unsplash</a>
+      </figcaption>
+    </figure>
+  );
+}
+
 // ───────────────────────── itinerary ─────────────────────────
 
 /** Places that read with "the" in a sentence ("ends in the Algarve"). */
@@ -156,11 +181,14 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
 
   const title = `${c.name} ${days}-day itinerary`;
   const override = PAGE_OVERRIDES[pageKey(c.id, days)];
-  const noteFor = (s: (typeof plan.stops)[number]) => STOP_NOTES[stopKey(c.id, s.place.name)];
+  const noteFor = (s: (typeof plan.stops)[number]): { text: string; sources: Source[] } | undefined => {
+    const own = override?.stopText?.[s.label ?? s.place.name];
+    return own ? { text: own, sources: [] } : STOP_NOTES[stopKey(c.id, s.place.name)];
+  };
   const focusName = FOCUS_STOP[pageKey(c.id, days)];
   const focus = focusName ? plan.stops.find((s) => s.place.name === focusName) : undefined;
   const todo = plan.stops.filter((s) => !s.returning).map((s) => ({ stop: s, list: THINGS_TO_DO[stopKey(c.id, s.place.name)] })).filter((x) => x.list);
-  const sources: Source[] = [];
+  const sources: Source[] = [...(override?.sources ?? [])];
   for (const s of plan.stops) for (const src of noteFor(s)?.sources ?? []) if (!sources.some((x) => x.url === src.url)) sources.push(src);
   for (const { list } of todo) for (const src of list!.sources) if (!sources.some((x) => x.url === src.url)) sources.push(src);
   for (const f of override?.faqs ?? []) for (const src of f.sources) if (!sources.some((x) => x.url === src.url)) sources.push(src);
@@ -271,6 +299,7 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
                   {s.firstDay === s.lastDay ? `Day ${s.firstDay}` : `Days ${s.firstDay}–${s.lastDay}`} · 📍 {s.label ?? placeLink(c, s.place)}
                 </p>
                 {!s.returning && <p className="text-muted">{s.place.blurb}{s.stayAt ? `, from a base in ${s.stayAt.name}` : ""}</p>}
+                {!s.returning && override?.photos?.[s.label ?? s.place.name] && <StopPhotoFigure p={override.photos[s.label ?? s.place.name]} />}
                 {!s.returning && noteFor(s) && <p>{noteFor(s)!.text}</p>}
                 {(hotelHere || tours || pass || pickupHere) && (
                   <p className="flex flex-wrap gap-x-5 gap-y-1">
@@ -297,6 +326,29 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
             : `Day 1 starts in ${plan.stops[0]?.place.name}, where most travellers arrive.`}
         </p>
       </section>
+
+      {override?.goodToKnow && override.goodToKnow.length > 0 && (
+        <section aria-labelledby="good-to-know" className="rounded-2xl bg-leaf-tint p-5 ring-1 ring-line">
+          <h2 id="good-to-know" className="font-display text-2xl font-bold text-brand">💡 Good to know</h2>
+          <ul className="mt-3 space-y-2">
+            {override.goodToKnow.map((t) => (
+              <li key={t.place}>
+                <b>{t.place}:</b> {t.text}{" "}
+                <span className="text-sm text-muted">
+                  (
+                  {t.sources.map((src, i) => (
+                    <span key={src.url}>
+                      {i > 0 && ", "}
+                      <a href={src.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{src.label}</a>
+                    </span>
+                  ))}
+                  )
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {todo.map(({ stop, list }) => (
         <section key={stop.place.name} aria-labelledby={`todo-${stop.firstDay}`} className="space-y-3">

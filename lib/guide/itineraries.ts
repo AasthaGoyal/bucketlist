@@ -94,6 +94,11 @@ export const FIXED_PLANS: Record<string, FixedStop[]> = {
   // Rome → Amalfi → Florence meant a 6-hour day back up from the coast (florencetourism.org). Starting on the coast
   // (fly into Naples) and ending in Venice keeps every move to about 3 h 30 or less.
   "italy/10": [{ place: "Amalfi Coast", days: 3 }, { place: "Rome", days: 3 }, { place: "Florence", days: 2 }, { place: "Venice", days: 2 }],
+  // Hiroshima and Miyajima don't fit into one day, so Tokyo gives up a day (20 Dec 2026 report).
+  "japan/14": [
+    { place: "Tokyo", days: 4 }, { place: "Hakone", days: 1 }, { place: "Kyoto", days: 4 }, { place: "Nara", days: 1 }, { place: "Osaka", days: 2 },
+    { place: "Hiroshima", days: 2, label: "Hiroshima and Miyajima" },
+  ],
   // Mont-Saint-Michel → Lyon is a bus plus a TGV, 5 h or more (Seat 61, Trainline), so the 10-day route skips the Mont.
   "france/10": [{ place: "Paris", days: 4 }, { place: "Lyon", days: 2 }, { place: "Provence", days: 2 }, { place: "Nice", days: 2 }],
 };
@@ -103,8 +108,8 @@ const FIXED_OPEN_JAW: Record<string, NonNullable<ItineraryPlan["openJaw"]>> = {
   "italy/10": { start: "Amalfi Coast", flyInto: "Naples", flyHomeFrom: "Venice" },
 };
 
-/** Every stop's name once, in order (a returning stop isn't listed again). */
-export const stopNames = (stops: PlannedStop[]) => stops.filter((s) => !s.returning).map((s) => s.label ?? s.place.name);
+/** Every stop's place name once, in order, for sentences (a returning stop isn't listed again). */
+export const stopNames = (stops: PlannedStop[]) => stops.filter((s) => !s.returning).map((s) => s.place.name);
 
 function finishPlan(c: Country, n: number, stops: PlannedStop[], openJaw: ItineraryPlan["openJaw"]): ItineraryPlan {
   const totals = [0, 1, 2].map((t) => stops.reduce((sum, s) => sum + (s.place.dailyUsd ?? c.dailyUsd)[t] * s.days, 0)) as Tiers;
@@ -266,6 +271,27 @@ export function itineraryDescription(plan: ItineraryPlan, climate: Pick<ClimateS
   return `${head}, ${cost}. Day-by-day route.`;
 }
 
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/**
+ * Months (0-based) as words in calendar order, joined with "and": [4, 9] → "May and October". A run across
+ * New Year starts in December: "December, January and February".
+ */
+export function monthsInWords(months: number[]): string {
+  const m = [...new Set(months)].sort((a, b) => a - b);
+  if (m.length > 1 && m.includes(0) && m.includes(11)) {
+    // a run across New Year: start after the biggest gap inside the year
+    let start = 0;
+    let gap = -1;
+    m.forEach((x, i) => {
+      const next = m[(i + 1) % m.length] + (i === m.length - 1 ? 12 : 0);
+      if (next - x > gap) [gap, start] = [next - x, (i + 1) % m.length];
+    });
+    m.push(...m.splice(0, start));
+  }
+  return listNames(m.map((x) => MONTH_NAMES[x]));
+}
+
 /** Real questions, answered from the same data as the page (also used as FAQPage structured data). */
 export function itineraryFaqs(plan: ItineraryPlan, climate: Pick<ClimateSummary, "best" | "shoulder"> | null): Faq[] {
   const c = plan.country;
@@ -286,7 +312,10 @@ export function itineraryFaqs(plan: ItineraryPlan, climate: Pick<ClimateSummary,
       a: `About ${usd(plan.totals[0])} per person on a backpacker budget, ${usd(plan.totals[1])} comfortable and ${usd(plan.totals[2])} luxury, plus about ${usd(plan.travelUsd[0])}–${usd(plan.travelUsd[1])} for travel between places. Flights to ${c.name} aren't included. These are estimates.`,
     },
   ];
-  if (best.length) faqs.push({ q: `When is the best time for this ${c.name} itinerary?`, a: `${bestLabel(best)} has the most comfortable weather${c.busy.length ? `; ${bestLabel(c.busy)} is the busiest time, so book ahead then` : ""}.` });
+  if (best.length) {
+    const busy = c.busy.length ? `; ${monthsInWords(c.busy)} ${c.busy.length > 1 ? "are the busiest months" : "is the busiest month"}, so book ahead then` : "";
+    faqs.push({ q: `When is the best time for this ${c.name} itinerary?`, a: `${monthsInWords(best)} ${best.length > 1 ? "have" : "has"} the most comfortable weather${busy}.` });
+  }
   for (const f of custom?.faqs ?? []) faqs.push({ q: f.q, a: f.a });
   return faqs;
 }
