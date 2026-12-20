@@ -67,12 +67,12 @@ export default async function Landing() {
       <SkyHero className="pb-14 pt-10 sm:pb-20 sm:pt-14">
         <div className="grid items-center gap-8 md:grid-cols-[1.15fr_1fr]">
           <div className="text-center md:text-left">
-            <h1 className="font-display text-5xl font-semibold leading-[1.02] tracking-tight text-brand sm:text-7xl">
-              Dream it.
-              <br />
-              Plan it.
-              <br />
-              <span className="font-[family-name:var(--font-hand)] text-6xl text-white [-webkit-text-stroke:2px_var(--brand)] [paint-order:stroke_fill] sm:text-8xl">Go!</span>
+            <p className="font-display text-3xl font-semibold leading-tight tracking-tight text-brand sm:text-4xl">
+              Dream it. Plan it.{" "}
+              <span className="font-[family-name:var(--font-hand)] text-4xl text-white [-webkit-text-stroke:1.5px_var(--brand)] [paint-order:stroke_fill] sm:text-5xl">Go!</span>
+            </p>
+            <h1 className="mt-3 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-brand sm:text-5xl">
+              Free trip planner: your day-by-day itinerary, built around your budget
             </h1>
             <p className="mx-auto mt-5 max-w-lg text-lg font-medium text-brand md:mx-0">
               Bucketlist turns the places you dream about into real trips, with plans built around how you travel and every place checked against this year&apos;s reviews.

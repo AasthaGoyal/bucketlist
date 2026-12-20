@@ -9,7 +9,7 @@ import { flag } from "@/lib/guide/search";
 import { INSPO, inspoPhoto, inspoSrcSet } from "@/lib/inspiration";
 import { MONTHS, bestLabel } from "@/lib/climate";
 import {
-  SITE_URL, guideUpdated, bestMonthsFor, climatePoint, guideFaqs, guideCountry, guideDescription, guideTitle, planHref, regionOf, relatedCountries,
+  SITE_URL, guideHeadingName, guideUpdated, bestMonthsFor, climatePoint, guideFaqs, guideCountry, guideDescription, guideTitle, planHref, regionOf, relatedCountries,
   scenicRoutesIn, seasonSummaries, spareDays, suggestedRoute, timingSentence, usd,
 } from "@/lib/guide/guide-page";
 import { guideClimate } from "@/lib/guide/guide-climate";
@@ -128,7 +128,7 @@ export default async function GuidePage({ params }: Props) {
         )}
         <div className="space-y-3 p-6 sm:p-8">
           <h1 className="font-display text-3xl font-bold leading-tight text-brand sm:text-5xl">
-            <span aria-hidden>{flag(c.iso2)}</span> {c.name} travel guide
+            <span aria-hidden>{flag(c.iso2)}</span> {guideHeadingName(c)} travel guide
           </h1>
           {inspo && <p className="text-lg text-muted">{inspo.hook}.</p>}
           <div className="flex flex-wrap gap-2 text-sm font-semibold">

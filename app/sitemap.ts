@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { COUNTRIES } from "@/lib/guide/destinations";
-import { CONTENT_UPDATED, SITE_URL, guideUpdated } from "@/lib/guide/guide-page";
+import { CITY_UPDATED, CONTENT_UPDATED, SITE_URL, guideUpdated } from "@/lib/guide/guide-page";
 import { allItineraryPages, itineraryPath } from "@/lib/guide/itineraries";
 import { CITY_COUNTRY_IDS, cityPath } from "@/lib/guide/cities";
 import { CITY_DAY_PLANS, dayPlanPath } from "@/lib/guide/city-day-plans";
@@ -33,7 +33,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${SITE_URL}${itineraryPath(country, days)}`, lastModified: d(CONTENT_UPDATED.itineraries), changeFrequency: "monthly" as const, priority: 0.7,
     })),
     ...COUNTRIES.filter((c) => CITY_COUNTRY_IDS.includes(c.id)).flatMap((c) =>
-      c.highlights.map((h) => ({ url: `${SITE_URL}${cityPath(c, h)}`, lastModified: d(CONTENT_UPDATED.cities), changeFrequency: "monthly" as const, priority: 0.6 })),
+      c.highlights.map((h) => ({ url: `${SITE_URL}${cityPath(c, h)}`, lastModified: d(CITY_UPDATED[cityPath(c, h)] ?? CONTENT_UPDATED.cities), changeFrequency: "monthly" as const, priority: 0.6 })),
     ),
     ...CITY_DAY_PLANS.map((p) => ({ url: `${SITE_URL}${dayPlanPath(p)}`, lastModified: d(p.updated), changeFrequency: "monthly" as const, priority: 0.7 })),
     ...blog,

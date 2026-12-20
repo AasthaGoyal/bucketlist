@@ -16,14 +16,21 @@ export const SITE_URL = "https://www.mybucketlist.travel";
  */
 export const CONTENT_UPDATED = {
   guides: "2026-11-27", // default for every /guides/[country] page and the /guides index
-  home: "2026-11-27",
+  home: "2026-12-21", // new heading
   explore: "2026-11-27",
   legal: "2026-12-08", // /terms and /privacy
-  itineraries: "2026-11-29", // /guides/[country]/[n]-day-itinerary
+  itineraries: "2026-12-21", // /guides/[country]/[n]-day-itinerary (checked travel times, FAQ wording)
   cities: "2026-11-29", // /guides/[country]/[city]
 } as const;
 /** Per-country overrides when only one guide changed, e.g. { japan: "2026-12-05" }. */
-export const GUIDE_UPDATED: Record<string, string> = {};
+export const GUIDE_UPDATED: Record<string, string> = Object.fromEntries([
+  // 21 Dec 2026: routes put in travel order (the 16 whose order changed), and Turkey's title and heading
+  ...["argentina", "belgium", "canada", "croatia", "france", "germany", "greece", "italy", "japan", "mexico", "morocco", "new-zealand", "portugal", "south-africa", "switzerland", "vietnam", "turkey"].map((id) => [id, "2026-12-21"]),
+]);
+/** City pages (by path) whose text changed after CONTENT_UPDATED.cities, e.g. a checked "Getting there" time. */
+export const CITY_UPDATED: Record<string, string> = Object.fromEntries(
+  ["italy/florence", "italy/venice", "italy/amalfi-coast", "japan/kyoto", "japan/hakone", "japan/nara", "new-zealand/milford-sound", "new-zealand/wellington"].map((p) => [`/guides/${p}`, "2026-12-21"]),
+);
 
 export function guideUpdated(id: string): string {
   return GUIDE_UPDATED[id] ?? CONTENT_UPDATED.guides;
@@ -153,11 +160,16 @@ export const SEO_TITLE_MAX = 60;
 export const SEO_DESC_MIN = 120;
 export const SEO_DESC_MAX = 160;
 
+/** The name in a guide's title and heading, where searchers use a different name than ours (Türkiye → "Turkey"). */
+const HEADING_NAME: Record<string, string> = { turkey: "Turkey (Türkiye)" };
+export const guideHeadingName = (c: Country) => HEADING_NAME[c.id] ?? c.name;
+
 export function guideTitle(c: Country) {
+  const name = guideHeadingName(c);
   const options = [
-    `${c.name} travel guide: best time to visit & cost per day`,
-    `${c.name} travel guide: best time & cost per day`,
-    `${c.name} travel guide: when to go & costs`,
+    `${name} travel guide: best time to visit & cost per day`,
+    `${name} travel guide: best time & cost per day`,
+    `${name} travel guide: when to go & costs`,
   ];
   return options.find((t) => t.length <= SEO_TITLE_MAX) ?? options.at(-1)!;
 }
