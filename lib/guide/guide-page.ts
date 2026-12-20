@@ -2,6 +2,7 @@
  * Public travel guide pages (/guides/[country]): pure helpers for the text, regions, related guides and SEO strings.
  * No fetching here, so everything is unit-tested.
  */
+import { inTravelOrder } from "./route-order";
 import { COUNTRIES, type Country } from "./destinations";
 import { SCENIC_ROUTES } from "./scenic-routes";
 import { INSPO } from "../inspiration";
@@ -118,9 +119,10 @@ export function timingSentence(c: Country, climate: Pick<ClimateSummary, "best" 
 }
 
 /**
- * The suggested route for the ideal number of days: top places in order, each for its own suggested days,
- * until the days run out. Days left over are NOT piled onto one stop (that made Rio show 8 days on the
- * Brazil guide while "Top places" said 4); see spareDays().
+ * The suggested route for the ideal number of days: top places in popularity order, each for its own suggested
+ * days, until the days run out; then put in travel order (route-order.ts), so the route never doubles back.
+ * Days left over are NOT piled onto one stop (that made Rio show 8 days on the Brazil guide while "Top places"
+ * said 4); see spareDays().
  */
 export function suggestedRoute(c: Country) {
   const route: { name: string; days: number }[] = [];
@@ -133,7 +135,7 @@ export function suggestedRoute(c: Country) {
     route.push({ name: h.name, days: d });
     left -= d;
   }
-  return route;
+  return inTravelOrder(c.id, route);
 }
 
 /** Ideal days not covered by the guide's places: free days to slow down or add places. */

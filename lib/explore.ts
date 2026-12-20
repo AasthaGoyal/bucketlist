@@ -6,6 +6,7 @@ import { COUNTRIES } from "./guide/destinations";
 import { flag, getGuide, hitBusy, hitDailyUsd, hitDays, tierIndex, type BudgetTier } from "./guide/search";
 import { MONTHS, type ClimateSummary } from "./climate";
 import { orderRoute, type Pt } from "./route";
+import { ROUTE_ORDER } from "./guide/route-order";
 
 export type GeoPlace = { name: string; country: string; iso2: string; lat: number; lng: number };
 
@@ -77,13 +78,26 @@ function tierValue(t: Tiers | null, tier: BudgetTier) {
   return t ? t[tierIndex(tier)] : null;
 }
 
-/** Where the route through a destination starts: the previous stop, else the country's arrival city. */
+/**
+ * The place a country's route starts from when nothing comes before it: the first picked place in the guide's
+ * travel order (route-order.ts), so the planner and the guide agree (Amalfi Coast → Rome → Florence, not
+ * Rome → Amalfi Coast → back north), else the country's arrival city.
+ */
+export function startPlaceName(d: Destination): string | null {
+  if (d.source.type !== "guide") return null;
+  const hit = getGuide(d.source.id);
+  if (!hit || hit.type !== "country") return null;
+  return ROUTE_ORDER[hit.country.id]?.find((name) => (d.picks[name] ?? 0) > 0) ?? hit.country.gateway ?? null;
+}
+
+/** Where the route through a destination starts: the previous stop, else startPlaceName(). */
 export function entryPoint(d: Destination, from?: Pt | null): Pt | null {
   if (from) return from;
   if (d.source.type !== "guide") return null;
   const hit = getGuide(d.source.id);
   if (!hit || hit.type !== "country") return null;
-  const g = hit.country.highlights.find((h) => h.name === hit.country.gateway);
+  const name = startPlaceName(d);
+  const g = hit.country.highlights.find((h) => h.name === name);
   return g ? { lat: g.lat, lng: g.lng } : null;
 }
 

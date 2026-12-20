@@ -27,13 +27,13 @@ describe("guide pages", () => {
     expect(relatedCountries(japan).map((c) => c.id)).toContain("south-korea");
   });
 
-  it("the suggested route starts at the gateway and fills the ideal days exactly", () => {
+  it("the suggested route includes the gateway and fills the ideal days exactly", () => {
     for (const c of COUNTRIES) {
       const route = suggestedRoute(c);
       expect(route.reduce((s, r) => s + r.days, 0) + spareDays(c)).toBe(c.days.ideal);
       // every stop shows the same days as the "Top places" list (never inflated)
       for (const r of route) expect(r.days, `${c.id} ${r.name}`).toBeLessThanOrEqual(c.highlights.find((h) => h.name === r.name)!.days);
-      if (c.gateway && route.length) expect(route[0].name).toBe(c.gateway);
+      if (c.gateway && route.length) expect(route.some((r) => r.name === c.gateway), c.id).toBe(true);
     }
   });
 
@@ -120,3 +120,23 @@ describe("season by season", () => {
     expect(seasonSummaries([], 0, [], [])).toEqual([]);
   });
 });
+
+describe("guide routes in travel order", () => {
+  it("routes follow ROUTE_ORDER, with the same places and days, while Top places keep popularity order", async () => {
+    const { ROUTE_ORDER } = await import("@/lib/guide/route-order");
+    for (const [id, order] of Object.entries(ROUTE_ORDER)) {
+      const c = guideCountry(id)!;
+      expect(suggestedRoute(c).map((r) => r.name), id).toEqual(order);
+      expect(suggestedRoute(c).reduce((sum, r) => sum + r.days, 0) + spareDays(c), id).toBe(c.days.ideal);
+    }
+    expect(guideCountry("japan")!.highlights[0].name).toBe("Tokyo");
+    expect(guideCountry("japan")!.highlights.map((h) => h.name).indexOf("Osaka")).toBeLessThan(guideCountry("japan")!.highlights.map((h) => h.name).indexOf("Hakone"));
+  });
+
+  it("no reordered guide is more than 25% longer than its shortest order", async () => {
+    const { checkRoutes } = await import("../scripts/route-check.ts");
+    const { ROUTE_ORDER } = await import("@/lib/guide/route-order");
+    for (const r of checkRoutes().filter((x) => x.id in ROUTE_ORDER)) expect(r.flagged, `${r.id} ${Math.round((r.ratio - 1) * 100)}%`).toBe(false);
+  });
+});
+

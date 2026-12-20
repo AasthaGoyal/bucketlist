@@ -9,7 +9,7 @@ describe("explore", () => {
   it("defaults a country to its top places up to the ideal length", () => {
     const italy = newDestination({ type: "guide", id: "italy" }, "comfortable");
     const legs = destLegs(italy);
-    expect(legs[0].name).toBe("Rome");
+    expect(legs[0].name).toBe("Amalfi Coast"); // the guide's travel order (route-order.ts), not the gateway
     const days = legs.reduce((s, l) => s + l.days, 0);
     expect(days).toBeGreaterThanOrEqual(8);
     expect(days).toBeLessThanOrEqual(11);
@@ -63,5 +63,16 @@ describe("explore", () => {
     const climates = { [climateKey(legs[0].lat, legs[0].lng)]: climate };
     expect(warnings(schedule(legs, "2026-10-05"), climates).map((w) => w.kind)).toEqual(["value"]);
     expect(warnings(schedule(legs, "2026-07-10"), climates).map((w) => w.kind)).toEqual(["peak"]);
+  });
+});
+
+describe("planner start point follows the guide's travel order", () => {
+  it("starts at the first picked place in ROUTE_ORDER, so Italy doesn't double back past Rome", async () => {
+    const { countryPlaces, newDestination, startPlaceName } = await import("@/lib/explore");
+    const italy = newDestination({ type: "guide", id: "italy" } as never, "mid" as never);
+    expect(startPlaceName(italy)).toBe("Amalfi Coast");
+    expect(countryPlaces(italy).filter((p) => p.days > 0).map((p) => p.name)).toEqual(["Amalfi Coast", "Rome", "Florence", "Venice"]);
+    const unpicked = { ...italy, picks: { ...italy.picks, "Amalfi Coast": 0 } };
+    expect(startPlaceName(unpicked)).toBe("Rome");
   });
 });

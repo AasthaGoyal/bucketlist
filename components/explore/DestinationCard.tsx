@@ -3,7 +3,7 @@ import { useState } from "react";
 import clsx from "clsx";
 import { motion } from "motion/react";
 import type { ClimateSummary } from "@/lib/climate";
-import { climateKey, countryPlaces, suggestedDays, type CountryPlace, type Destination, type Leg } from "@/lib/explore";
+import { climateKey, countryPlaces, startPlaceName, suggestedDays, type CountryPlace, type Destination, type Leg } from "@/lib/explore";
 import type { Pt } from "@/lib/route";
 import { BUDGET_STYLES, flag, getGuide, type BudgetTier } from "@/lib/guide/search";
 import { convertUsd } from "@/lib/fx";
@@ -115,7 +115,7 @@ export function DestinationCard({
             {isCountry && hit?.type === "country" ? (
               <>
                 <p className="mt-2 text-xs text-muted">
-                  {from ? "In travel order, continuing from your previous stop" : `In travel order, starting near ${hit.country.gateway ?? "the main arrival city"}`}
+                  {from ? "In travel order, continuing from your previous stop" : `In travel order, starting near ${startPlaceName(dest) ?? "the main arrival city"}`}
                   {" "}· tick the places you want
                 </p>
                 <ul className="mt-2 space-y-1.5">
