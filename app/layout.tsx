@@ -4,6 +4,7 @@ import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { FeedbackButton } from "@/components/FeedbackButton";
+import { ClickBeacon } from "@/components/analytics/ClickBeacon";
 import { NativeShell } from "@/components/native/NativeShell";
 import { VercelAnalytics } from "@/components/analytics/VercelAnalytics";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
@@ -58,6 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 sm:px-6">{children}</main>
         <Footer signedIn={!!user} blog={blogLive} />
         <FeedbackButton signedIn={!!user} />
+        <ClickBeacon />
         <VercelAnalytics />
         {gaId && (
           <>

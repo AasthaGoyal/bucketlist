@@ -1,5 +1,5 @@
 /**
- * Bot and headless-browser detection, shared by /api/out (don't log bot clicks) and Vercel Analytics (don't count
+ * Bot and headless-browser detection, shared by /api/click (don't log bot clicks) and Vercel Analytics (don't count
  * headless page views). isbot knows the crawlers and tools; the extra pattern catches automated browsers
  * (HeadlessChrome, Playwright/Puppeteer defaults, Lighthouse) that some isbot versions treat as people.
  */
@@ -13,9 +13,9 @@ export function isBotUserAgent(ua: string | null | undefined): boolean {
 }
 
 /**
- * Repeat clicks on the same partner from the same visitor within a few seconds count once.
- * The key is a one-way hash of IP + partner, kept only in this server's memory for a few seconds: the IP is never
- * stored or logged. On Vercel, requests can land on different instances, so this catches most bursts, not all.
+ * Repeat clicks within a few seconds count once (the caller picks the key; /api/click uses partner + page, never an
+ * IP). Kept only in this server's memory, so on Vercel it catches most bursts, not all: the browser also skips
+ * repeats, and the stats hide any that remain.
  */
 export const REPEAT_WINDOW_MS = 5_000;
 
@@ -32,11 +32,6 @@ export class RepeatFilter {
     }
     return last !== undefined && now - last < this.windowMs;
   }
-}
-
-export async function visitorKey(ip: string, partner: string): Promise<string> {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${ip}|${partner}`));
-  return Buffer.from(bytes).toString("base64url").slice(0, 22);
 }
 
 /** For Vercel Analytics' beforeSend: drop page views from automated browsers. */

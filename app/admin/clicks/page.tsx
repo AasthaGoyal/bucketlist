@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { PARTNERS, enabledPartnerIds } from "@/lib/affiliates";
 import { maxDailyPlacesCalls } from "@/lib/usage";
+import { CLICKS_LIVE_FROM } from "@/lib/click-log";
 
 export const metadata: Metadata = { title: "Clicks & usage", robots: { index: false, follow: false } };
 
@@ -15,7 +16,10 @@ type Row = { partner: string; page: string; clicks_7d: number; clicks_30d: numbe
 export default async function ClicksPage() {
   const { supabase, user } = await getUser();
   if (!user) redirect("/login?next=%2Fadmin%2Fclicks");
-  const { data, error } = await supabase.rpc("affiliate_click_stats");
+  // From the day the browser-reported clicks went live (migration 014); before 014 is run, the old 30-day stats
+  let { data, error } = await supabase.rpc("affiliate_click_stats_since", { since: CLICKS_LIVE_FROM });
+  const sinceLive = !error;
+  if (error && !/admins only/i.test(error.message)) ({ data, error } = await supabase.rpc("affiliate_click_stats"));
   if (error) return <AdminOnly reason={/admins only/i.test(error.message) ? "not-admin" : "no-stats"} />;
   const rows = (data ?? []) as Row[];
   // Google Places usage (migration 011); empty if that migration isn't run yet
@@ -31,6 +35,7 @@ export default async function ClicksPage() {
     byPartner.set(r.partner, t);
   }
   const enabled = enabledPartnerIds();
+  const liveDay = new Date(CLICKS_LIVE_FROM).toLocaleDateString("en-NZ", { day: "numeric", month: "long", year: "numeric", timeZone: "Pacific/Auckland" });
   const label = (id: string) => PARTNERS.find((p) => p.id === id)?.label ?? id;
 
   return (
@@ -56,6 +61,12 @@ export default async function ClicksPage() {
           </tbody>
         </table>
       </section>
+
+      <p className="rounded-xl bg-sun-tint px-4 py-3 text-sm">
+        {sinceLive
+          ? `Counting from ${liveDay}, when clicks started being reported by the visitor's browser. Earlier numbers included bots and link checkers, so they're left out (the old rows are kept).`
+          : `These numbers include clicks from before ${liveDay}, which include bots and link checkers. Run migration 014 to count only from ${liveDay}.`}
+      </p>
 
       <section className="card overflow-x-auto p-5">
         <h2 className="font-display text-2xl font-semibold text-brand">By partner</h2>

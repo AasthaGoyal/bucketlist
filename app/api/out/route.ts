@@ -1,23 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { affiliateUrl, allowedProductUrl, contextFromQuery, partnerById } from "@/lib/affiliates";
-import { RepeatFilter, isBotUserAgent, visitorKey } from "@/lib/bots";
-import { SOURCE_COOKIE, parseSource } from "@/lib/traffic-source";
-
-const repeats = new RepeatFilter();
-
-/** Why a click isn't logged (bots, and repeat clicks within 5 s), or null to log it. The IP is only hashed in memory. */
-async function skipReason(req: NextRequest, partner: string): Promise<"bot" | "repeat" | null> {
-  if (isBotUserAgent(req.headers.get("user-agent"))) return "bot";
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip");
-  if (ip && repeats.isRepeat(await visitorKey(ip, partner))) return "repeat";
-  return null;
-}
 
 /**
  * /api/out?p=booking&city=Kyoto&dest=Japan&in=2027-04-02&out=2027-04-05&page=/guides/japan
- * Logs the click (partner, page, destination, city: no personal data), then 302s to the partner.
- * Bot clicks and repeat clicks from the same visitor + partner within 5 s are not logged (still redirected).
+ * Only redirects (302) to the partner. It logs nothing: crawlers and link scanners fetch this URL too, so a click is
+ * counted only when a browser reports it (components/analytics/ClickBeacon.tsx → /api/click).
  * The partner URL is built here from the server-side template, so this can't be used to redirect anywhere else.
  */
 export async function GET(req: NextRequest) {
@@ -32,22 +19,6 @@ export async function GET(req: NextRequest) {
   if (!partner || !target) {
     // partner switched off (or a bad link): back to where they came from
     return NextResponse.redirect(new URL(page ?? "/guides", req.nextUrl.origin), 302);
-  }
-
-  const skip = await skipReason(req, partner.id);
-  if (!skip) try {
-    const supabase = await createClient();
-    const row: { partner: string; page: string | null; destination: string | null; city: string | null; source?: string } = {
-      partner: partner.id, page, destination: ctx.country ?? null, city: ctx.city ?? ctx.to ?? null,
-    };
-    // source = "youtube" when the visit came from YouTube (session cookie from the middleware)
-    const source = parseSource(req.cookies.get(SOURCE_COOKIE)?.value);
-    let { error } = await supabase.from("affiliate_clicks").insert(source ? { ...row, source } : row);
-    // before migration 013 there's no source column: still log the click without it
-    if (error && source && /source/i.test(error.message)) ({ error } = await supabase.from("affiliate_clicks").insert(row));
-    if (error) console.warn("[out] click not logged:", error.message);
-  } catch (e) {
-    console.warn("[out] click not logged:", (e as Error).message); // never block the redirect
   }
 
   const res = NextResponse.redirect(target, 302);
