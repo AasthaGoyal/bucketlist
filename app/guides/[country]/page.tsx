@@ -15,6 +15,7 @@ import {
 import { guideClimate } from "@/lib/guide/guide-climate";
 import { MonthStrip, TIERS } from "@/components/guide/GuideParts";
 import { PinButton } from "@/components/guide/PinButton";
+import { StickyPlanBar } from "@/components/guide/StickyPlanBar";
 import { shareMetadata } from "@/lib/guide/share-card";
 import { itineraryLengths, itineraryPath } from "@/lib/guide/itineraries";
 import { dayPlanPath, dayPlansFor } from "@/lib/guide/city-day-plans";
@@ -104,7 +105,8 @@ export default async function GuidePage({ params }: Props) {
   const pickupCity = arrival ? welcomePickup({ city: arrival, country: c.name })?.city || arrival : "";
   const cars = pickPartner("cars", area, enabled, { city: arrival, country: c.name });
   // the disclosure goes once, under the first section that shows a partner link (sections in page order)
-  const firstLinks = hotel ? "days" : esim || insurance || pickup || cars ? "cost" : anyTours ? "places" : tickets && trains.length ? "trains" : null;
+  const firstTour = route[0] ? toursFor(route[0].name)[0] : undefined;
+  const firstLinks = hotel || firstTour ? "days" : esim || insurance || pickup || cars ? "cost" : anyTours ? "places" : tickets && trains.length ? "trains" : null;
 
   return (
     <article className="mx-auto max-w-4xl space-y-10">
@@ -135,11 +137,64 @@ export default async function GuidePage({ params }: Props) {
             {best.length > 0 && <span className="rounded-full bg-surface-2 px-3 py-1 text-brand">☀️ Best {bestLabel(best)}</span>}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href={planHref(c)} className="btn-cta mt-2 inline-flex px-6 py-3">Plan this trip →</Link>
+            <Link id="hero-plan" href={planHref(c)} className="btn-cta mt-2 inline-flex px-6 py-3">Plan this trip →</Link>
             <PinButton pagePath={`/guides/${c.id}`} description={guideDescription(c, climate)} />
           </div>
         </div>
       </header>
+
+      <section aria-labelledby="days" className="space-y-4">
+        <h2 id="days" className="font-display text-2xl font-bold text-brand sm:text-3xl">How many days do you need in {c.name}?</h2>
+        <p className="text-lg">
+          Plan <b>{c.days.ideal} days</b> for a relaxed first trip. {c.days.min} days covers the highlights in a rush, and with {c.days.max} days you can
+          slow down and add more places.
+        </p>
+        <ol className="flex flex-wrap items-center gap-2">
+          {route.map((r, i) => (
+            <li key={r.name} className="flex items-center gap-2">
+              <span className="rounded-full bg-surface px-3 py-1.5 text-sm font-semibold ring-1 ring-line">
+                📍 {r.name} <span className="font-normal text-muted">· {r.days} {r.days === 1 ? "day" : "days"}</span>
+              </span>
+              {i < route.length - 1 && <span aria-hidden className="text-muted">→</span>}
+            </li>
+          ))}
+          {spareDays(c) > 0 && (
+            <li className="rounded-full bg-sun-tint px-3 py-1.5 text-sm font-semibold ring-1 ring-sun/50">
+              + {spareDays(c)} spare {spareDays(c) === 1 ? "day" : "days"} <span className="font-normal text-muted">to slow down or add more places</span>
+            </li>
+          )}
+        </ol>
+        {firstTour && (
+          <p>
+            <AffiliateLink partner={firstTour.id} ctx={{ city: route[0].name, country: c.name }} page={page}>🎟️ Find tours in {route[0].name}</AffiliateLink>
+          </p>
+        )}
+        {hotel && (
+          <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+            {route.map((r) => (
+              <li key={r.name}>
+                <AffiliateLink partner={hotel.id} ctx={{ city: r.name, country: c.name }} page={page}>🏨 Where to stay in {r.name}</AffiliateLink>
+              </li>
+            ))}
+          </ul>
+        )}
+        {(itineraryLengths(c).length > 0 || dayPlansFor(c.id).length > 0) && (
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-muted">Ready-made routes:</span>
+            {itineraryLengths(c).map((d) => (
+              <Link key={d} href={itineraryPath(c, d)} className="inline-flex rounded-full bg-sun-tint px-3 py-1 text-sm font-semibold text-brand ring-1 ring-sun/50 hover:brightness-105">
+                🗺️ {c.name} in {d} days
+              </Link>
+            ))}
+            {dayPlansFor(c.id).map((p) => (
+              <Link key={dayPlanPath(p)} href={dayPlanPath(p)} className="inline-flex rounded-full bg-sun-tint px-3 py-1 text-sm font-semibold text-brand ring-1 ring-sun/50 hover:brightness-105">
+                🗺️ {p.city} in {p.days} days
+              </Link>
+            ))}
+          </p>
+        )}
+        {firstLinks === "days" && <AffiliateDisclosure />}
+      </section>
 
       {videosForCountry(c.id).map((v) => (
         <div key={v.id} className="space-y-2">
@@ -170,6 +225,11 @@ export default async function GuidePage({ params }: Props) {
             </ul>
           </>
         )}
+        <input type="checkbox" id="all-months" className="peer sr-only" />
+        <label htmlFor="all-months" className="inline-flex cursor-pointer rounded-full bg-surface px-4 py-2 text-sm font-semibold text-brand ring-1 ring-line peer-checked:hidden peer-focus-visible:ring-2 peer-focus-visible:ring-brand sm:hidden">
+          See every month ▾
+        </label>
+        <div className="hidden space-y-4 peer-checked:block sm:block">
         <MonthStrip climate={climate} best={best} busy={c.busy} />
         <p className="text-xs text-muted">
           {climate
@@ -177,6 +237,7 @@ export default async function GuidePage({ params }: Props) {
             : ""}
           <b className="text-sea">Best</b> = most comfortable weather · <b>Value</b> = good weather, fewer crowds and lower prices · <b className="text-pin-ink">Busy</b> = peak season, book ahead.
         </p>
+        </div>
         {notes.length > 0 && (
           <ul className="space-y-1.5">
             {notes.map(([m, text]) => (
@@ -186,54 +247,6 @@ export default async function GuidePage({ params }: Props) {
             ))}
           </ul>
         )}
-      </section>
-
-      <section aria-labelledby="days" className="space-y-4">
-        <h2 id="days" className="font-display text-2xl font-bold text-brand sm:text-3xl">How many days do you need in {c.name}?</h2>
-        <p className="text-lg">
-          Plan <b>{c.days.ideal} days</b> for a relaxed first trip. {c.days.min} days covers the highlights in a rush, and with {c.days.max} days you can
-          slow down and add more places.
-        </p>
-        <ol className="flex flex-wrap items-center gap-2">
-          {route.map((r, i) => (
-            <li key={r.name} className="flex items-center gap-2">
-              <span className="rounded-full bg-surface px-3 py-1.5 text-sm font-semibold ring-1 ring-line">
-                📍 {r.name} <span className="font-normal text-muted">· {r.days} {r.days === 1 ? "day" : "days"}</span>
-              </span>
-              {i < route.length - 1 && <span aria-hidden className="text-muted">→</span>}
-            </li>
-          ))}
-          {spareDays(c) > 0 && (
-            <li className="rounded-full bg-sun-tint px-3 py-1.5 text-sm font-semibold ring-1 ring-sun/50">
-              + {spareDays(c)} spare {spareDays(c) === 1 ? "day" : "days"} <span className="font-normal text-muted">to slow down or add more places</span>
-            </li>
-          )}
-        </ol>
-        {hotel && (
-          <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
-            {route.map((r) => (
-              <li key={r.name}>
-                <AffiliateLink partner={hotel.id} ctx={{ city: r.name, country: c.name }} page={page}>🏨 Where to stay in {r.name}</AffiliateLink>
-              </li>
-            ))}
-          </ul>
-        )}
-        {(itineraryLengths(c).length > 0 || dayPlansFor(c.id).length > 0) && (
-          <p className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-muted">Ready-made routes:</span>
-            {itineraryLengths(c).map((d) => (
-              <Link key={d} href={itineraryPath(c, d)} className="inline-flex rounded-full bg-sun-tint px-3 py-1 text-sm font-semibold text-brand ring-1 ring-sun/50 hover:brightness-105">
-                🗺️ {c.name} in {d} days
-              </Link>
-            ))}
-            {dayPlansFor(c.id).map((p) => (
-              <Link key={dayPlanPath(p)} href={dayPlanPath(p)} className="inline-flex rounded-full bg-sun-tint px-3 py-1 text-sm font-semibold text-brand ring-1 ring-sun/50 hover:brightness-105">
-                🗺️ {p.city} in {p.days} days
-              </Link>
-            ))}
-          </p>
-        )}
-        {firstLinks === "days" && <AffiliateDisclosure />}
       </section>
 
       <section aria-labelledby="cost" className="space-y-4">
@@ -366,6 +379,8 @@ export default async function GuidePage({ params }: Props) {
         <Link href={planHref(c)} className="btn-cta mt-5 inline-flex px-8 py-3.5 text-base">Plan this trip →</Link>
         <p className="mt-2 text-xs text-muted">Free · no sign-up needed to start</p>
       </section>
+
+      <StickyPlanBar href={planHref(c)} watch="hero-plan" />
 
       <section aria-labelledby="related" className="space-y-3">
         <h2 id="related" className="font-display text-xl font-bold text-brand">Nearby guides</h2>
