@@ -29,6 +29,14 @@ describe("rules engine", () => {
     expect(classify(place("tourist_attraction", 0, 0, { name: "Miradouro de Santa Luzia" })).emoji).toBe("🌅");
     expect(classify(place("tourist_attraction", 0, 0, { name: "Oceanário de Lisboa" })).emoji).toBe("🐠");
     expect(classify(place("restaurant", 0, 0)).role).toBe("food");
+    // 21 Dec Nice run: beaches were labelled bars ("pub" inside "publique"/"Public") and adventure ("tour" inside "tourist")
+    expect(classify(place("beach", 0, 0, { name: "Plage publique de l’opera" })).category).toBe("beach");
+    expect(classify(place("beach", 0, 0, { name: "Ponchettes Public Beach" })).category).toBe("beach");
+    expect(classify(place("tourist_attraction", 0, 0, { name: "Plage de Nice" })).category).toBe("beach");
+    expect(classify(place("tourist_attraction", 0, 0, { name: "Fort du Mont Alban" })).category).not.toBe("adventure");
+    expect(classify(place("bar", 0, 0, { name: "Le Bar du Port" })).role).toBe("night");
+    expect(classify(place("spa", 0, 0, { name: "Salvana" })).category).toBe("wellness");
+    expect(classify(place("tour_agency", 0, 0, { name: "Nice e-bike tours" })).category).toBe("adventure");
   });
 
   it("clusters far-apart places onto different days", () => {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { medianCentre, nearMap } from "./nearby";
+import { nearMap, stopCentre } from "./nearby";
 import { dedupePlaces } from "./dedupe";
 import type { VettedPlace } from "../places";
 import type { Itinerary, ItineraryActivity, ParsedBooking, Profile, TripRequest } from "../schemas";
@@ -82,7 +82,7 @@ export const BOOKING_INSTRUCTION =
 
 /** The fetched places a plan may use: within reach of the stop's centre (far ones become day-trip ideas). */
 export async function reachable(places: Map<string, VettedPlace>, trip: Pick<TripRequest, "centre">) {
-  const near = nearMap(places, trip.centre ?? medianCentre([...places.values()]));
+  const near = nearMap(places, stopCentre([...places.values()], trip.centre));
   // The same place listed twice (another name or language): offer only the listing with more reviews.
   const { dupCategory } = await import("./rules");
   const { kept, removed } = dedupePlaces([...near.values()], dupCategory);

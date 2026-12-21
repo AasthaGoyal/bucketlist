@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildItinerary, ideasFrom } from "@/lib/ai/rules";
 import { reachable } from "@/lib/ai/shared";
-import { fixLongHops, hopMinutes, kindOfCategory, longestHop, MAX_HOP_MIN, medianCentre } from "@/lib/ai/nearby";
+import { fixLongHops, hopMinutes, kindOfCategory, longestHop, MAX_HOP_MIN, medianCentre, stopCentre } from "@/lib/ai/nearby";
 import type { Profile } from "@/lib/schemas";
 import { LJUBLJANA, NICE, ljubljanaFound, niceFound, vp } from "./fixtures/ljubljana-places";
 
@@ -46,9 +46,54 @@ describe("days stay close to their stop", () => {
     expect(longestHop(rows)).toBeLessThanOrEqual(MAX_HOP_MIN);
   });
 
+  it("ignores a rough stored centre: Tokyo's sat 12 km west, which made Sensō-ji a 'day trip' (21 Dec run)", () => {
+    const P = (name: string, lat: number, lng: number) => ({ interest: "sights", place: vp(name, "tourist_attraction", lat, lng) });
+    const found = [
+      P("Sensō-ji", 35.7148, 139.7967), P("Tokyo National Museum", 35.7188, 139.7765), P("Tokyo Tower", 35.6586, 139.7454),
+      P("Meiji Jingu", 35.6764, 139.6993), P("Shinjuku Gyoen", 35.6852, 139.71), P("teamLab Planets", 35.6492, 139.7898),
+      P("Odaiba Marine Park", 35.6298, 139.7745), P("Rikugien", 35.7333, 139.7466), P("Ginza", 35.6717, 139.765),
+    ];
+    const roughStored = { lat: 35.676, lng: 139.65 };
+    const { itinerary, places } = buildItinerary(profile, trip("Tokyo", roughStored, 4), found);
+    const used = new Set(itinerary.days.flatMap((d) => d.activities.map((a) => a.place_id)));
+    const ideas = ideasFrom(places, used, 15, stopCentre([...places.values()], roughStored));
+    expect(ideas.filter((i) => i.day_trip_min != null).map((i) => i.name)).toEqual([]);
+  });
+
   it("keeps a coastal city's own beaches", () => {
     const { rows } = planned(niceFound(), NICE, 2);
     expect(rows.map((r) => r.title)).toContain("Castel Plage");
+  });
+
+  it("covers every searched interest: beaches replace a repeated museum (real Nice data, 21 Dec)", () => {
+    const P = (name: string, type: string, interest: string, lat: number, lng: number, reviews: number) => ({ interest, place: vp(name, type, lat, lng, { review_count: reviews, rating: 4.7 }) });
+    const found = [
+      P("Café de Turin", "cafe", "breakfast", 43.7006, 7.2795, 3000), P("Marinette", "cafe", "breakfast", 43.70, 7.27, 900), P("Le Kawa", "cafe", "breakfast", 43.705, 7.26, 900),
+      P("Chez Pipo", "restaurant", "street food", 43.6995, 7.287, 6860), P("Khmer Street Food", "restaurant", "street food", 43.70, 7.25, 251), P("NÂGA", "restaurant", "street food", 43.68, 7.22, 1219),
+      P("Deli Banh Mi", "restaurant", "street food", 43.71, 7.26, 800), P("Focà", "restaurant", "street food", 43.70, 7.27, 900), P("Le Galet", "restaurant", "beaches", 43.6947, 7.266, 4584),
+      P("Colline du Château", "park", "history", 43.6952, 7.2808, 26095), P("Bellanda Tower", "tourist_attraction", "history", 43.6955, 7.28, 996),
+      P("Musée de l'illusion", "museum", "museums", 43.698, 7.27, 5000), P("Asian Arts Museum", "museum", "museums", 43.6656, 7.2127, 1855), P("Matisse Museum", "museum", "museums", 43.7195, 7.276, 3000),
+      P("Basilique Notre-Dame", "church", "architecture", 43.703, 7.265, 4000), P("Promenade du Paillon", "park", "neighbourhoods", 43.70, 7.275, 9000),
+      P("Plage de Passable", "tourist_attraction", "beaches", 43.6933, 7.3253, 3200), P("Plage de Carras", "beach", "beaches", 43.6945, 7.2655, 534),
+      P("Ponchettes Public Beach", "beach", "beaches", 43.6948, 7.2755, 570), P("L'instant Spa", "spa", "wellness", 43.72, 7.25, 941), P("Ban Thai Spa", "spa", "wellness", 43.67, 7.21, 400),
+    ];
+    const { itinerary } = buildItinerary(profile, trip("Nice", NICE), found);
+    const titles = itinerary.days.flatMap((d) => d.activities.map((a) => a.title));
+    expect(titles.some((t) => /plage|beach/i.test(t) && t !== "Le Galet")).toBe(true);
+  });
+
+  it("gives the beaches a turn even when museums and landmarks have far more reviews (Nice, 21 Dec run)", () => {
+    const big = { review_count: 40000, rating: 4.7 };
+    const found = [
+      ...niceFound(),
+      ...Array.from({ length: 14 }, (_, i) => `Big sight ${i + 1}`).map((n, i) => ({
+        interest: i % 2 ? "museums" : "sights",
+        place: vp(n, i % 2 ? "museum" : "tourist_attraction", 43.70 + i * 0.002, 7.27, big),
+      })),
+    ];
+    const { itinerary } = buildItinerary(profile, trip("Nice", NICE), found);
+    const titles = itinerary.days.flatMap((d) => d.activities.map((a) => a.title));
+    expect(titles.some((t) => /plage/i.test(t))).toBe(true);
   });
 
   it("only offers the AI planners places within reach", async () => {

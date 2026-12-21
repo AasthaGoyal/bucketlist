@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ai } from "@/lib/ai";
 import { classify, dupCategory, ideasFrom } from "@/lib/ai/rules";
 import { replaceDuplicateRows } from "@/lib/ai/dedupe";
-import { fixLongHops, kindOfCategory, medianCentre, nearMap } from "@/lib/ai/nearby";
+import { fixLongHops, kindOfCategory, nearMap, stopCentre } from "@/lib/ai/nearby";
 import { errorResponse, jsonError, loadProfile, loadTaste, requireUser } from "@/lib/api";
 import { FOOD_ACTIVITY_SHARE, stopStartDays } from "@/lib/itinerary";
 import type { BookingRow, ItineraryItemRow, TripRow, TripStopRow } from "@/lib/schemas";
@@ -164,7 +164,7 @@ export async function POST(req: Request) {
     );
     // Final check: no hop over an hour inside a day. Swaps use places already fetched (no extra Google calls);
     // locked cards and journey cards never move. Anything that can't be swapped goes back to "More places".
-    const centre = request.centre ?? medianCentre([...places.values()]);
+    const centre = stopCentre([...places.values()], request.centre);
     const inScope = (d: number) => d >= firstDay && d < firstDay + daysToBuild;
     const taken = new Set([...rows.map((r) => r.place_id), ...keep.map((i) => i.place_id), ...exclude].filter((x): x is string => !!x));
     const hops = fixLongHops({

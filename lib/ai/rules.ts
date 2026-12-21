@@ -5,7 +5,7 @@
 import { searchVettedPlaces, type VettedPlace } from "../places";
 import type { IdeaPlace } from "../schemas";
 import { km } from "../route";
-import { DAY_TRIP_FOOD_KM, kindOfCategory, medianCentre, minutesFrom, splitByReach } from "./nearby";
+import { DAY_TRIP_FOOD_KM, kindOfCategory, medianCentre, minutesFrom, splitByReach, stopCentre } from "./nearby";
 import { dedupePlaces, likelyDuplicate, type DupCandidate } from "./dedupe";
 import type { Itinerary, ItineraryActivity, Profile, TripRequest } from "../schemas";
 import type { ItineraryProvider } from "./shared";
@@ -80,25 +80,27 @@ type Role = "breakfast" | "food" | "night" | "sight";
 const TYPE_HINTS: { match: RegExp; role: Role; emoji: string; category: string }[] = [
   // Cafés/bakeries (in any language) are breakfast spots, never the dinner pick.
   { match: /bakery|cafe|café|coffee|kaffe|koffie|kahve|breakfast|brunch|pastelaria|padaria|patisserie|pâtisserie|boulangerie/, role: "breakfast", emoji: "☕", category: "café" },
-  { match: /night_club/, role: "night", emoji: "🪩", category: "nightlife" },
-  { match: /bar|pub|wine|brewery/, role: "night", emoji: "🍸", category: "bar" },
+  { match: /night ?club/, role: "night", emoji: "🪩", category: "nightlife" },
+  // whole words only: "Plage publique" and "Public Beach" aren't pubs
+  { match: /\bbar\b|\bpub\b|wine|brewery/, role: "night", emoji: "🍸", category: "bar" },
   { match: /restaurant|food|meal|diner|steak|seafood|pizza|sushi|ramen/, role: "food", emoji: "🍽️", category: "food" },
   { match: /viewpoint|miradouro|mirador|belvedere|observation|lookout/, role: "sight", emoji: "🌅", category: "viewpoint" },
   { match: /aquarium|ocean[aá]ri/, role: "sight", emoji: "🐠", category: "aquarium" },
   { match: /museum/, role: "sight", emoji: "🏛️", category: "museum" },
   { match: /art_gallery|gallery/, role: "sight", emoji: "🎨", category: "art" },
   { match: /park|garden|national_park|hiking|trail/, role: "sight", emoji: "🌳", category: "nature" },
-  { match: /beach/, role: "sight", emoji: "🏖️", category: "beach" },
-  { match: /spa|wellness/, role: "sight", emoji: "🧖", category: "wellness" },
+  { match: /beach|\bplage\b|\bplaya\b|\bpraia\b|\bspiaggia\b|\bstrand\b/, role: "sight", emoji: "🏖️", category: "beach" },
+  { match: /\bspa\b|wellness/, role: "sight", emoji: "🧖", category: "wellness" },
   { match: /market|shopping|store/, role: "sight", emoji: "🛍️", category: "market" },
-  { match: /church|temple|mosque|cathedral|place_of_worship/, role: "sight", emoji: "⛪", category: "landmark" },
+  { match: /church|temple|mosque|cathedral|place of worship/, role: "sight", emoji: "⛪", category: "landmark" },
   { match: /castle|monument|historical|landmark/, role: "sight", emoji: "🏰", category: "landmark" },
   { match: /zoo|wildlife|safari/, role: "sight", emoji: "🐘", category: "wildlife" },
-  { match: /tour|adventure|sport/, role: "sight", emoji: "🧗", category: "adventure" },
+  // "tour" as a word: every "tourist_attraction" isn't an adventure
+  { match: /\btours?\b|adventure|sport/, role: "sight", emoji: "🧗", category: "adventure" },
 ];
 
 export function classify(p: VettedPlace): { role: Role; emoji: string; category: string } {
-  const t = `${p.type ?? ""} ${p.name}`.toLowerCase();
+  const t = `${p.type ?? ""} ${p.name}`.toLowerCase().replace(/_/g, " ");
   return TYPE_HINTS.find((h) => h.match.test(t)) ?? { role: "sight", emoji: "📍", category: "sight" };
 }
 
@@ -207,13 +209,16 @@ export function buildItinerary(
   candidates = dups.kept;
 
   // Days only use places within reach of the stop's centre; farther ones stay in `places` for "More places" (day trips).
-  const reachCentre = trip.centre ?? medianCentre(candidates);
+  const reachCentre = stopCentre(candidates, trip.centre);
   const all = candidates;
   candidates = splitByReach(all, reachCentre).near;
 
   const template = TEMPLATES[profile.pace];
   const perActivity = trip.budget / Math.max(1, trip.days * template.length);
   const used = new Set<string>();
+  // How often each searched interest has been picked: every interest gets a turn before any repeats, so a
+  // high-scoring museum list can't crowd out all the beaches the traveller asked for.
+  const interestUses = new Map<string, number>();
   const groups = clusterByDay(candidates, trip.days);
 
   // Arrival day: travel eats the morning (> 2 h) or most of the day (> 5 h).
@@ -226,12 +231,14 @@ export function buildItinerary(
     for (const step of template) {
       if (dayIndex === 0 && arrivalSkip.has(step.slot)) continue;
       const pick =
-        best(group, step.role, used) ??
+        best(group, step.role, used, interestUses) ??
         // borrow the nearest unused match from other days' pools
         nearest(candidates, step.role, used, centroid) ??
         (step.role === "breakfast" || step.role === "night" ? null : best(candidates, "sight", used));
       if (!pick) continue;
       used.add(pick.place_id);
+      // only sights count: a restaurant found by the beach search doesn't mean the beaches are covered
+      if (pick.role === "sight") interestUses.set(pick.interest, (interestUses.get(pick.interest) ?? 0) + 1);
       activities.push({
         place_id: pick.place_id,
         title: pick.name,
@@ -243,15 +250,15 @@ export function buildItinerary(
         why_for_you: WHY[pick.role](pick),
       });
     }
-    const sightNames = activities.filter((a) => a.category !== "food" && a.category !== "café").map((a) => a.title);
-    const emojis = [...new Set(activities.map((a) => a.emoji))].slice(0, 3).join("");
-    return {
-      day_index: dayIndex,
-      theme: `${emojis} ${sightNames[0] ? `Around ${sightNames[0]}` : `Day ${dayIndex + 1}`}`.trim(),
-      neighborhood: shortArea(group[0]?.address ?? ""),
-      activities,
-    };
+    return { day_index: dayIndex, theme: "", neighborhood: shortArea(group[0]?.address ?? ""), activities };
   });
+
+  coverInterests(days, candidates, used, interestUses);
+  for (const day of days) {
+    const sightNames = day.activities.filter((a) => a.category !== "food" && a.category !== "café").map((a) => a.title);
+    const emojis = [...new Set(day.activities.map((a) => a.emoji))].slice(0, 3).join("");
+    day.theme = `${emojis} ${sightNames[0] ? `Around ${sightNames[0]}` : `Day ${day.day_index + 1}`}`.trim();
+  }
 
   // Cost estimates are derived from the budget; if pricier places push the total over, scale them back in.
   const total = days.flatMap((d) => d.activities).reduce((s, a) => s + a.est_cost, 0);
@@ -272,8 +279,55 @@ export function buildItinerary(
   };
 }
 
-function best(pool: Candidate[], role: Role, used: Set<string>) {
-  return pool.filter((c) => c.role === role && !used.has(c.place_id)).sort((a, b) => b.score - a.score)[0] ?? null;
+function best(pool: Candidate[], role: Role, used: Set<string>, interestUses?: Map<string, number>) {
+  const uses = (c: Candidate) => interestUses?.get(c.interest) ?? 0;
+  return pool.filter((c) => c.role === role && !used.has(c.place_id)).sort((a, b) => uses(a) - uses(b) || b.score - a.score)[0] ?? null;
+}
+
+/**
+ * Final pass: a searched sight interest that got no stop (e.g. Nice's beaches losing every slot to museums with far
+ * more reviews) replaces a stop of an interest that appears twice, on the day closest to one of its places.
+ */
+function coverInterests(
+  days: { activities: ItineraryActivity[] }[],
+  candidates: Candidate[],
+  used: Set<string>,
+  interestUses: Map<string, number>,
+) {
+  const byId = new Map(candidates.map((c) => [c.place_id, c]));
+  const missing = [...new Set(candidates.filter((c) => c.role === "sight").map((c) => c.interest))].filter((i) => !interestUses.get(i));
+  for (const interest of missing) {
+    const options = candidates.filter((c) => c.role === "sight" && c.interest === interest && !used.has(c.place_id) && c.lat != null);
+    let bestSwap: { day: number; slot: number; pick: Candidate; d: number } | null = null;
+    days.forEach((day, di) => {
+      const mid = centre(day.activities.map((a) => byId.get(a.place_id)).filter((c): c is Candidate => !!c));
+      if (!mid) return;
+      day.activities.forEach((a, ai) => {
+        const was = byId.get(a.place_id);
+        if (!was || was.role !== "sight" || (interestUses.get(was.interest) ?? 0) < 2) return;
+        for (const pick of options) {
+          const d = dist(mid, pick as Pt);
+          if (!bestSwap || d < bestSwap.d) bestSwap = { day: di, slot: ai, pick, d };
+        }
+      });
+    });
+    if (!bestSwap) continue;
+    const { day, slot, pick } = bestSwap as { day: number; slot: number; pick: Candidate };
+    const old = days[day].activities[slot];
+    const was = byId.get(old.place_id)!;
+    interestUses.set(was.interest, (interestUses.get(was.interest) ?? 1) - 1);
+    interestUses.set(pick.interest, 1);
+    used.delete(old.place_id);
+    used.add(pick.place_id);
+    days[day].activities[slot] = {
+      ...old,
+      place_id: pick.place_id,
+      title: pick.name,
+      emoji: pick.emoji,
+      category: pick.category,
+      why_for_you: WHY.sight(pick),
+    };
+  }
 }
 
 function nearest(pool: Candidate[], role: Role, used: Set<string>, from: Pt | null) {

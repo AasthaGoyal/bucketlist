@@ -32,6 +32,16 @@ export function medianCentre(items: MaybePt[]): Pt | null {
   return { lat: mid(pts.map((p) => p.lat)), lng: mid(pts.map((p) => p.lng)) };
 }
 
+/**
+ * The stop's centre for the distance limit: the middle of the places fetched for it. Stored stop coordinates can be
+ * rough (Tokyo's sat ~12 km west of the city centre, which made Sensō-ji look like a day trip), while the median of
+ * everything searched "in <city>" can't be dragged off by a few far results. The stored point is only a fallback.
+ */
+export function stopCentre(places: MaybePt[], stored?: Pt | null): Pt | null {
+  const located = places.filter((p) => p.lat != null && p.lng != null);
+  return located.length >= 5 ? medianCentre(located) : (stored ?? medianCentre(located));
+}
+
 /** True when the place is inside the limit (places without coordinates are kept: we can't tell). */
 export function withinReach(p: MaybePt, centre: Pt | null, maxKm = MAX_KM_FROM_CENTRE) {
   return !centre || !located(p) || km(centre, p) <= maxKm;
