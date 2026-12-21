@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { medianCentre, nearMap } from "./nearby";
+import { dedupePlaces } from "./dedupe";
 import type { VettedPlace } from "../places";
 import type { Itinerary, ItineraryActivity, ParsedBooking, Profile, TripRequest } from "../schemas";
 
@@ -80,8 +81,13 @@ export const BOOKING_INSTRUCTION =
   "Ignore marketing content.";
 
 /** The fetched places a plan may use: within reach of the stop's centre (far ones become day-trip ideas). */
-export function reachable(places: Map<string, VettedPlace>, trip: Pick<TripRequest, "centre">) {
-  return nearMap(places, trip.centre ?? medianCentre([...places.values()]));
+export async function reachable(places: Map<string, VettedPlace>, trip: Pick<TripRequest, "centre">) {
+  const near = nearMap(places, trip.centre ?? medianCentre([...places.values()]));
+  // The same place listed twice (another name or language): offer only the listing with more reviews.
+  const { dupCategory } = await import("./rules");
+  const { kept, removed } = dedupePlaces([...near.values()], dupCategory);
+  if (removed.length) console.log(`[dedupe] ${removed.map((r) => `${r.dropped.name} ≈ ${r.kept.name}`).join("; ")}`);
+  return new Map(kept.map((p) => [p.place_id, p]));
 }
 
 export function candidatesForPrompt(places: Map<string, VettedPlace>, exclude: string[] = []) {

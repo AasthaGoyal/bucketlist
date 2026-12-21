@@ -5,7 +5,8 @@
 import { searchVettedPlaces, type VettedPlace } from "../places";
 import type { IdeaPlace } from "../schemas";
 import { km } from "../route";
-import { DAY_TRIP_FOOD_KM, medianCentre, minutesFrom, splitByReach } from "./nearby";
+import { DAY_TRIP_FOOD_KM, kindOfCategory, medianCentre, minutesFrom, splitByReach } from "./nearby";
+import { dedupePlaces, likelyDuplicate, type DupCandidate } from "./dedupe";
 import type { Itinerary, ItineraryActivity, Profile, TripRequest } from "../schemas";
 import type { ItineraryProvider } from "./shared";
 
@@ -200,6 +201,11 @@ export function buildItinerary(
     candidates.push({ ...place, interest, ...classify(place), score: score(place) });
   }
 
+  // The same place listed twice (another name or language): keep the listing with more reviews.
+  const dups = dedupePlaces(candidates, dupCategory);
+  if (dups.removed.length) console.log(`[dedupe] ${dups.removed.map((r) => `${r.dropped.name} ≈ ${r.kept.name}`).join("; ")}`);
+  candidates = dups.kept;
+
   // Days only use places within reach of the stop's centre; farther ones stay in `places` for "More places" (day trips).
   const reachCentre = trip.centre ?? medianCentre(candidates);
   const all = candidates;
@@ -285,6 +291,16 @@ function centre(items: MaybePt[]): Pt | null {
   return { lat: pts.reduce((s, p) => s + p.lat, 0) / pts.length, lng: pts.reduce((s, p) => s + p.lng, 0) / pts.length };
 }
 
+/**
+ * Category used to compare possible duplicates: food, café and bar listings compare as a group (the AI and Google
+ * name them differently); sights keep their own category, so a museum never matches the park next door.
+ */
+export function dupCategory(p: DupCandidate & { type?: string | null }): string {
+  const cat = p.category ?? ("type" in p ? classify(p as VettedPlace).category : "");
+  const kind = kindOfCategory(cat);
+  return kind === "sight" ? (cat ?? "").toLowerCase() : kind;
+}
+
 /** "Rua X 12, 1100-001 Lisboa, Portugal" → "Lisboa" */
 function shortArea(address: string) {
   const parts = address.split(",").map((s) => s.trim()).filter(Boolean);
@@ -347,7 +363,10 @@ export function ideasFrom(places: Map<string, VettedPlace>, usedIds: Set<string>
       rating: p.rating, review_count: p.review_count, emoji: c.emoji, category: c.category, role: c.role,
     };
   };
-  const unused = all.filter((p) => !usedIds.has(p.place_id)).sort((a, b) => score(b) - score(a));
+  const usedPlaces = all.filter((p) => usedIds.has(p.place_id));
+  const unused = dedupePlaces(all.filter((p) => !usedIds.has(p.place_id)), dupCategory)
+    .kept.filter((p) => !usedPlaces.some((u) => likelyDuplicate(u, p, dupCategory)))
+    .sort((a, b) => score(b) - score(a));
   const { near, far } = splitByReach(unused, mid);
   const food = all.filter((p) => !usedIds.has(p.place_id) && classify(p).role === "food" && p.lat != null && p.lng != null);
   const trips = far

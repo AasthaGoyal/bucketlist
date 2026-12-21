@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ai } from "@/lib/ai";
-import { classify, ideasFrom } from "@/lib/ai/rules";
+import { classify, dupCategory, ideasFrom } from "@/lib/ai/rules";
+import { replaceDuplicateRows } from "@/lib/ai/dedupe";
 import { fixLongHops, kindOfCategory, medianCentre, nearMap } from "@/lib/ai/nearby";
 import { errorResponse, jsonError, loadProfile, loadTaste, requireUser } from "@/lib/api";
 import { FOOD_ACTIVITY_SHARE, stopStartDays } from "@/lib/itinerary";
@@ -11,6 +12,7 @@ import { toursNear } from "@/lib/viator";
 import { fitTours, pickTours, tourRow } from "@/lib/tour-picks";
 import { LIMIT_MESSAGES, claimUsage, placesCapHitToday } from "@/lib/usage";
 import { hasBudget, settleCost } from "@/lib/prices";
+import type { VettedPlace } from "@/lib/places";
 
 export const maxDuration = 300; // research + planning can take a while when the AI is slow
 
@@ -64,9 +66,9 @@ export async function POST(req: Request) {
       supabase.from("bookings").select("*").eq("trip_id", tripId).returns<BookingRow[]>(),
       supabase
         .from("itinerary_items")
-        .select("id, place_id, day_index, locked, stop_id, category, booking_url, sort_order, time_slot, review_count, duration_min, lat, lng")
+        .select("id, place_id, title, address, day_index, locked, stop_id, category, booking_url, sort_order, time_slot, review_count, duration_min, lat, lng")
         .eq("trip_id", tripId)
-        .returns<Pick<ItineraryItemRow, "id" | "place_id" | "day_index" | "locked" | "stop_id" | "category" | "booking_url" | "sort_order" | "time_slot" | "review_count" | "duration_min" | "lat" | "lng">[]>(),
+        .returns<Pick<ItineraryItemRow, "id" | "place_id" | "title" | "address" | "day_index" | "locked" | "stop_id" | "category" | "booking_url" | "sort_order" | "time_slot" | "review_count" | "duration_min" | "lat" | "lng">[]>(),
     ]);
     const bookingsNote = (bookings ?? [])
       .map((b) =>
@@ -78,8 +80,10 @@ export async function POST(req: Request) {
 
     // Single-day rebuild: don't repeat anything that stays in the trip.
     const keep = (existing ?? []).filter((i) => !single || i.day_index !== onlyDay || i.locked);
+    // Cards that survive this build (locked ones, other stops, other days): a place is never listed twice in a trip.
+    const staying = (existing ?? []).filter((i) => i.locked || (!!stop && i.stop_id !== stop.id) || (!!single && i.day_index !== onlyDay));
     // never repeat places they rated 👎 on past trips; lean towards the kinds of places they rated 👍
-    const exclude = [...(single ? keep.map((i) => i.place_id).filter((x): x is string => !!x) : []), ...taste.avoid];
+    const exclude = [...new Set([...staying.map((i) => i.place_id).filter((x): x is string => !!x), ...taste.avoid])];
     const profile = taste.loved.length
       ? { ...baseProfile, interests: [...new Set([...baseProfile.interests, ...taste.loved.map((c) => `${c} (loved on past trips)`)])] }
       : baseProfile;
@@ -170,9 +174,12 @@ export async function POST(req: Request) {
       used: taken,
       kindOf: kindOfCategory,
       placeKind: (p) => classify(p).role,
-      toItem: (p, was) => {
-        const c = classify(p);
-        return {
+      toItem: (p, was) => hopsSwap(p, was),
+    });
+    /** A fetched place taking over a card's slot (same day, time and length). */
+    function hopsSwap<R extends (typeof rows)[number]>(p: VettedPlace, was: R): R {
+      const c = classify(p);
+      return {
           ...was,
           title: p.name,
           emoji: c.emoji,
@@ -186,9 +193,19 @@ export async function POST(req: Request) {
           lng: p.lng,
           why_for_you: `Close to the rest of this day: ⭐ ${p.rating} from ${p.review_count.toLocaleString("en-GB")} reviews.`,
         };
-      },
-    });
+    }
     rows = hops.items;
+
+    // Same place under two names (or already elsewhere in the trip): swap for another fetched place of the same kind.
+    const dupes = replaceDuplicateRows({
+      rows,
+      staying: staying.filter((i) => i.category !== "transport"),
+      pool: [...nearMap(places, centre).values()].filter((p) => !taken.has(p.place_id)),
+      categoryOf: dupCategory,
+      kindOf: (p) => ("type" in p ? classify(p as never).role : kindOfCategory(p.category)),
+      toItem: (p, was) => hopsSwap(p, was),
+    });
+    rows = dupes.rows;
 
     // ✨ Tours picked for this traveller go straight into the days, making room where needed.
     let tourRows: ReturnType<typeof tourRow>[] = [];
@@ -261,10 +278,11 @@ export async function POST(req: Request) {
 
     const timings = { total_ms: Date.now() - t0, ai_ms: aiMs };
     if (hops.fixes.length) console.log(`[generate] long hops fixed: ${JSON.stringify(hops.fixes)}`);
+    if (dupes.removed.length) console.log(`[generate] duplicates replaced: ${JSON.stringify(dupes.removed)}`);
     console.log(
       `[generate] ${stop ? stop.place_name : trip.destination}${single ? ` day ${onlyDay! + 1}` : ""} · ${provider}${fallback ? " (fallback)" : ""} · ai ${aiMs}ms · total ${timings.total_ms}ms`,
     );
-    return NextResponse.json({ ok: true, fallback, provider, summary: itinerary.summary, timings, hop_fixes: hops.fixes.length });
+    return NextResponse.json({ ok: true, fallback, provider, summary: itinerary.summary, timings, hop_fixes: hops.fixes.length, duplicates_replaced: dupes.removed.length });
   } catch (err) {
     if (!single) await supabase.from("trips").update({ status: "error" }).eq("id", tripId);
     return errorResponse(err);

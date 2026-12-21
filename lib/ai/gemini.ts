@@ -109,13 +109,14 @@ export const geminiProvider: ItineraryProvider = {
       const { queries } = await generateJson(QuerySuggestionsSchema, context, QUERY_SYSTEM, CALL_TIMEOUT_MS / 2);
       const places = await gatherCandidates(profile, trip, queries);
       if (places.size === 0) throw new Error("No live places found for this destination. Check the destination name or the Places API key.");
+      const offered = await reachable(places, trip);
 
       const itinerary = await generateJson(
         ItinerarySchema,
-        `${context}\n\nVetted candidates (JSON):\n${JSON.stringify(candidatesForPrompt(reachable(places, trip), trip.exclude_place_ids))}`,
+        `${context}\n\nVetted candidates (JSON):\n${JSON.stringify(candidatesForPrompt(offered, trip.exclude_place_ids))}`,
         PLAN_SYSTEM,
       );
-      return { itinerary: sanitizeItinerary(itinerary, reachable(places, trip), trip.days, trip.exclude_place_ids), places };
+      return { itinerary: sanitizeItinerary(itinerary, offered, trip.days, trip.exclude_place_ids), places };
     }),
 
   suggestSwap: (profile, destination, current, exclude) =>

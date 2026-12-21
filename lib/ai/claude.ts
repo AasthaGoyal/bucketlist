@@ -58,6 +58,7 @@ export const claudeProvider: ItineraryProvider = {
       });
       const places = await gatherCandidates(profile, trip, ideas.parsed_output?.queries ?? []);
       if (places.size === 0) throw new Error("No live places found for this destination.");
+      const offered = await reachable(places, trip);
 
       const planned = await client().beta.messages.parse({
         model: MODEL,
@@ -65,11 +66,11 @@ export const claudeProvider: ItineraryProvider = {
         output_config: { effort: "medium", format: betaZodOutputFormat(ItinerarySchema) },
         system: PLAN_SYSTEM,
         ...FALLBACK,
-        messages: [{ role: "user", content: `${context}\n\nVetted candidates (JSON):\n${JSON.stringify(candidatesForPrompt(reachable(places, trip), trip.exclude_place_ids))}` }],
+        messages: [{ role: "user", content: `${context}\n\nVetted candidates (JSON):\n${JSON.stringify(candidatesForPrompt(offered, trip.exclude_place_ids))}` }],
       });
       if (planned.stop_reason === "refusal") throw new Error("The request was declined.");
       if (!planned.parsed_output) throw new Error("Could not build an itinerary.");
-      return { itinerary: sanitizeItinerary(planned.parsed_output, reachable(places, trip), trip.days, trip.exclude_place_ids), places };
+      return { itinerary: sanitizeItinerary(planned.parsed_output, offered, trip.days, trip.exclude_place_ids), places };
     }),
 
   suggestSwap: (profile, destination, current, exclude) =>

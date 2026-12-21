@@ -51,9 +51,9 @@ describe("days stay close to their stop", () => {
     expect(rows.map((r) => r.title)).toContain("Castel Plage");
   });
 
-  it("only offers the AI planners places within reach", () => {
+  it("only offers the AI planners places within reach", async () => {
     const map = new Map(ljubljanaFound().map((f) => [f.place.place_id, f.place]));
-    const names = [...reachable(map, { centre: LJUBLJANA }).values()].map((p) => p.name);
+    const names = [...(await reachable(map, { centre: LJUBLJANA })).values()].map((p) => p.name);
     expect(names).toContain("Ljubljana Castle");
     expect(names).not.toContain("Portorož Beach Central");
   });
