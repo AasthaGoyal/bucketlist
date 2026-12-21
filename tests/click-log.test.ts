@@ -67,10 +67,13 @@ describe("partner click logging", () => {
 
 describe("Microsoft Clarity", () => {
   it("is off without a valid project id", async () => {
-    const { clarityEnabled } = await import("@/lib/clarity");
-    expect(clarityEnabled("")).toBe(false);
-    expect(clarityEnabled("abc def")).toBe(false);
-    expect(clarityEnabled("k8x2m4p9qz")).toBe(true);
+    const { clarityId } = await import("@/lib/clarity");
+    vi.stubEnv("CLARITY_ID", "");
+    expect(clarityId()).toBeNull();
+    vi.stubEnv("CLARITY_ID", "abc def");
+    expect(clarityId()).toBeNull();
+    vi.stubEnv("CLARITY_ID", " k8x2m4p9qz ");
+    expect(clarityId()).toBe("k8x2m4p9qz");
   });
   it("never runs on the admin, sign-in, sign-up or account pages", async () => {
     const { clarityBlocked } = await import("@/lib/clarity");
