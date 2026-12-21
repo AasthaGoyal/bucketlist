@@ -287,6 +287,11 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
                   <p className="text-sm text-muted" data-leg-min={s.arrival.durationMin}>
                     <b className="text-ink">Getting there:</b> {s.arrival.from} → {sleepsIn} · {s.arrival.title} · {optionSummary(s.arrival, usd)}{" "}
                     <LegSource o={s.arrival} />
+                    {s.alternatives?.map((o) => (
+                      <span key={o.id} className="block" data-leg-min={o.durationMin}>
+                        Or: {o.title} · {optionSummary(o, usd)} <LegSource o={o} />
+                      </span>
+                    ))}
                     {tickets && (
                       <>
                         {" · "}

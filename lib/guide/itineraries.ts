@@ -51,6 +51,8 @@ export type PlannedStop = {
   lastDay: number;
   /** how you get here from the previous stop (null for the first stop) */
   arrival: (LegOption & { from: string }) | null;
+  /** the leg's other checked options (drive and bus to Rotorua), shown beside the chosen one */
+  alternatives?: LegOption[];
 };
 
 export type ItineraryPlan = {
@@ -188,16 +190,20 @@ function toStops(c: Country, route: ({ place: Highlight; days: number } & Omit<F
   const sleep = (p: (typeof route)[number]) => p.stayAt ?? p.place;
   return route.map((p, i) => {
     const prev = route[i - 1];
+    let alternatives: LegOption[] | undefined;
     const arrival = prev
       ? (() => {
           const a = sleep(prev);
           const b = sleep(p);
           const leg = legBetween({ name: a.name, lat: a.lat, lng: a.lng, iso2: c.iso2 }, { name: b.name, lat: b.lat, lng: b.lng, iso2: c.iso2 });
-          return { ...chosenOption(leg), from: a.name };
+          const chosen = chosenOption(leg);
+          const others = leg.options.filter((o) => o.id !== chosen.id && o.verified);
+          if (others.length) alternatives = others;
+          return { ...chosen, from: a.name };
         })()
       : null;
     const s: PlannedStop = {
-      place: p.place, days: p.days, firstDay: day, lastDay: day + p.days - 1, arrival,
+      place: p.place, days: p.days, firstDay: day, lastDay: day + p.days - 1, arrival, ...(alternatives && { alternatives }),
       ...(p.label ? { label: p.label } : {}), ...(p.stayAt ? { stayAt: p.stayAt } : {}), ...(p.returning ? { returning: true } : {}),
     };
     day += p.days;

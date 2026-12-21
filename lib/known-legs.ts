@@ -272,6 +272,140 @@ export const KNOWN_LEGS: KnownLeg[] = [
     sources: ["https://www.thetrainline.com/train-times/granada-to-seville"],
     checked: "2026-12-20", // fastest direct 2 h 40
   },
+  // ── Follow-up to the 20 Dec report ──
+  {
+    between: ["Osaka", "Hiroshima"],
+    options: [{ kind: "highspeed", emoji: "🚄", title: "Nozomi Shinkansen from Shin-Osaka (not covered by the JR Pass)", back: "Nozomi Shinkansen to Shin-Osaka (not covered by the JR Pass)", durationMin: 90, changes: 0, price: { currency: "JPY", min: 10000, max: 11000 }, link: { label: "Ekitan", url: "https://ekitan.com/en/article/osaka-to-hiroshima-shinkansen" } }],
+    sources: ["https://ekitan.com/en/article/osaka-to-hiroshima-shinkansen"],
+    checked: "2026-12-22", // "about 1 hour and 30 minutes", direct; about ¥10,000 unreserved, ¥11,000 reserved
+  },
+  {
+    between: ["Lake Como", "Venice"],
+    options: [{ kind: "train", emoji: "🚆", title: "Train from Varenna-Esino, 1 change (usually in Milan)", back: "Train to Varenna-Esino, 1 change (usually in Milan)", durationMin: 233, changes: 1, fromOnly: true, link: TRENITALIA }],
+    sources: ["https://www.thetrainline.com/en/train-times/varenna-esino-to-venice"],
+    checked: "2026-12-22", // from 3 h 53, usually about 5 h 13; no direct trains
+  },
+  {
+    between: ["Auckland", "Rotorua"],
+    options: [
+      { kind: "bus", emoji: "🚗", title: "Drive (about 228 km)", durationMin: 163, link: { label: "GO Rentals route", url: "https://www.gorentals.co.nz/explore/trip-planner/auckland-to-rotorua-to-auckland-3-day-round-trip-itinerary/" } },
+      { kind: "bus", emoji: "🚌", title: "InterCity bus (about 3 a day)", durationMin: 249, changes: 0, price: { currency: "NZD", min: 16, max: 80 }, link: { label: "InterCity", url: "https://www.intercity.co.nz/" } },
+    ],
+    sources: ["https://www.gorentals.co.nz/explore/trip-planner/auckland-to-rotorua-to-auckland-3-day-round-trip-itinerary/", "https://www.rome2rio.com/s/Auckland-Ferry-Terminal/Rotorua"],
+    checked: "2026-12-22", // drive 228 km, 2 h 43 (GO Rentals); bus average 4 h 09, NZ$16–80 (Rome2rio)
+  },
+  // ── Remaining estimates, checked 22 Dec 2026 ──
+  {
+    between: ["Florence", "Cinque Terre"],
+    options: [{ kind: "train", emoji: "🚆", title: "Train to La Spezia, then the Cinque Terre Express to the villages (no direct trains)", back: "Cinque Terre Express to La Spezia, then train to Florence (no direct trains)", durationMin: 164, changes: 1, fromOnly: true, link: TRENITALIA }],
+    sources: ["https://www.thetrainline.com/via/europe/italy/how-to-get-to-cinque-terre-from-florence"],
+    checked: "2026-12-22", // fastest 2 h 44; about three hours to Riomaggiore including changes
+  },
+  {
+    between: ["Nara", "Osaka"],
+    options: [
+      { kind: "train", emoji: "🚆", title: "Kintetsu train to Osaka-Namba", back: "Kintetsu train from Osaka-Namba", durationMin: 40, changes: 0, link: { label: "Kintetsu", url: "https://www.kintetsu.co.jp/foreign/english/" } },
+      { kind: "train", emoji: "🚆", title: "JR Yamatoji Rapid to Osaka Station", back: "JR Yamatoji Rapid from Osaka Station", durationMin: 50, changes: 0, link: { label: "JR West", url: "https://www.westjr.co.jp/global/en/" } },
+    ],
+    sources: ["http://narashikanko.or.jp/en/access/"],
+    checked: "2026-12-22", // Kintetsu about 40 min direct from Osaka Namba; JR about 50 min direct from Osaka Station
+  },
+  {
+    between: ["Auckland", "Bay of Islands"],
+    options: [
+      { kind: "bus", emoji: "🚗", title: "Drive to Paihia (about 226 km)", back: "Drive from Paihia (about 226 km)", durationMin: 168, link: { label: "Driving route", url: "https://www.rome2rio.com/s/Auckland/Paihia" } },
+      { kind: "bus", emoji: "🚌", title: "InterCity bus to Paihia", back: "InterCity bus from Paihia", durationMin: 240, changes: 0, link: { label: "InterCity", url: "https://www.intercity.co.nz/north-island-buses/bus-auckland-to-paihia" } },
+    ],
+    sources: ["https://www.intercity.co.nz/north-island-buses/bus-auckland-to-paihia", "https://www.rome2rio.com/s/Auckland/Paihia"],
+    checked: "2026-12-22", // bus about 4 h (InterCity); drive about 2 h 48, 225.8 km (Rome2rio)
+  },
+  {
+    between: ["Coromandel", "Rotorua"],
+    options: [{ kind: "bus", emoji: "🚗", title: "Drive from Hahei (about 206 km)", back: "Drive to Hahei (about 206 km)", durationMin: 154, link: { label: "Driving route", url: "https://www.rome2rio.com/s/Hahei/Rotorua" } }],
+    sources: ["https://www.rome2rio.com/s/Hahei/Rotorua"],
+    checked: "2026-12-22", // 2 h 34, 205.9 km (Whitianga: 2 h 45, 221.3 km)
+  },
+  {
+    between: ["Wellington", "Queenstown"],
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight (Air New Zealand, Jetstar)", durationMin: 80 + 150, link: { label: "Air New Zealand", url: "https://www.airnewzealand.com/en-nz/destination-queenstown" } }],
+    sources: ["https://www.airnewzealand.com/en-nz/destination-queenstown", "https://www.flightconnections.com/flights-from-wlg-to-zqn"],
+    checked: "2026-12-22", // 1 h 20 non-stop, plus 2 h 30 for airports
+  },
+  {
+    between: ["Auckland", "Queenstown"],
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight (Air New Zealand, Jetstar)", durationMin: 115 + 150, link: { label: "Air New Zealand", url: "https://www.airnewzealand.com/en-nz/destination-queenstown" } }],
+    sources: ["https://www.airnewzealand.com/en-nz/destination-queenstown", "https://www.flightconnections.com/flights-from-akl-to-zqn"],
+    checked: "2026-12-22", // 1 h 55 non-stop, plus 2 h 30 for airports
+  },
+  {
+    between: ["Chiang Mai", "Phuket"],
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight", durationMin: 125 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-cnx-to-hkt" } }],
+    sources: ["https://www.flightconnections.com/flights-from-cnx-to-hkt"],
+    checked: "2026-12-22", // fastest direct 2 h 05, plus 2 h 30 for airports
+  },
+  {
+    between: ["Chiang Mai", "Krabi"],
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight", durationMin: 120 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-cnx-to-kbv" } }],
+    sources: ["https://www.flightconnections.com/flights-from-cnx-to-kbv"],
+    checked: "2026-12-22", // fastest direct 2 h, plus 2 h 30 for airports
+  },
+  {
+    between: ["Bangkok", "Chiang Mai"],
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight (Don Mueang or Suvarnabhumi)", durationMin: 75 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-dmk-to-cnx" } }],
+    sources: ["https://www.flightconnections.com/flights-from-dmk-to-cnx", "https://www.flightconnections.com/flights-from-bkk-to-cnx"],
+    checked: "2026-12-22", // fastest direct 1 h 15 (Don Mueang), 1 h 20 (Suvarnabhumi), plus 2 h 30 for airports
+  },
+  {
+    between: ["Hoi An", "Ho Chi Minh City"],
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight from Da Nang", back: "Direct flight to Da Nang", durationMin: 95 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-dad-to-sgn" } }],
+    sources: ["https://www.flightconnections.com/flights-from-dad-to-sgn"],
+    checked: "2026-12-22", // fastest direct 1 h 35, plus 2 h 30 for airports (not the drive to Da Nang)
+  },
+  {
+    between: ["Hanoi", "Ha Long Bay"],
+    options: [{ kind: "bus", emoji: "🚌", title: "Bus or limousine van on the expressway", durationMin: 150, fromOnly: true, link: { label: "Hanoi to Ha Long", url: "https://www.vietnamtourism.com/en/transport/hanoi-ha-long" } }],
+    sources: ["https://www.vietnamtourism.com/en/transport/hanoi-ha-long"],
+    checked: "2026-12-22", // 2 h 30 – 3 h 30 (fares in ₫ left out: no fixed VND rate in lib/fx.ts)
+  },
+  {
+    between: ["Barcelona", "Madrid"],
+    options: [{ kind: "highspeed", emoji: "🚄", title: "Direct high-speed train (AVE, Iryo or Ouigo)", durationMin: 150, changes: 0, fromOnly: true, link: RENFE }],
+    sources: ["https://www.seat61.com/trains-and-routes/barcelona-to-madrid-by-train.htm", "https://www.thetrainline.com/en/train-times/barcelona-to-madrid"],
+    checked: "2026-12-22", // as little as 2 h 30 (Seat 61); average about 3 h 15 (Trainline)
+  },
+  {
+    between: ["Madrid", "Seville"],
+    options: [{ kind: "highspeed", emoji: "🚄", title: "Direct high-speed train", durationMin: 150, changes: 0, fromOnly: true, price: { currency: "EUR", min: 28, max: 75 }, link: RENFE }],
+    sources: ["https://seat61.com/Spain-trains.htm", "https://www.thetrainline.com/en/train-times/madrid-to-seville"],
+    checked: "2026-12-22", // 2 h 30, from €28 in advance, €75 on the day (Seat 61); average 3 h 01 (Trainline)
+  },
+  {
+    between: ["Paris", "Nice"],
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight (Orly or Charles de Gaulle)", durationMin: 90 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-ory-to-nce" } }],
+    sources: ["https://www.flightconnections.com/flights-from-ory-to-nce", "https://www.flightconnections.com/flights-from-cdg-to-nce"],
+    checked: "2026-12-22", // fastest direct 1 h 30 (Orly), 1 h 35 (CDG), plus 2 h 30 for airports
+  },
+  {
+    between: ["Tokyo", "Kyoto"],
+    options: [{ kind: "highspeed", emoji: "🚄", title: "Nozomi Shinkansen (Tokaido line)", durationMin: 135, changes: 0, price: { currency: "JPY", min: 13500, max: 14500 }, link: { label: "Ekitan", url: "https://ekitan.com/en/article/tokyo-to-kyoto-shinkansen" } }],
+    sources: ["https://ekitan.com/en/article/tokyo-to-kyoto-shinkansen"],
+    checked: "2026-12-22", // about 2 h 10 – 2 h 20 (timetable row 2 h 15); about ¥13,500 unreserved, ¥14,500 reserved
+  },
+  {
+    between: ["Kyoto", "Osaka"],
+    options: [{ kind: "highspeed", emoji: "🚄", title: "Shinkansen to Shin-Osaka", back: "Shinkansen from Shin-Osaka", durationMin: 15, changes: 0, price: { currency: "JPY", min: 1440, max: 2500 }, link: { label: "Ekitan", url: "https://ekitan.com/en/article/kyoto-to-osaka-shinkansen" } }],
+    sources: ["https://ekitan.com/en/article/kyoto-to-osaka-shinkansen"],
+    checked: "2026-12-22", // Nozomi about 15 min; about ¥1,440–1,500 unreserved, ¥2,500 reserved
+  },
+  {
+    between: ["Krabi", "Phuket"],
+    options: [
+      { kind: "bus", emoji: "🚌", title: "Bus", durationMin: 141, changes: 0, link: { label: "Bus times", url: "https://www.rome2rio.com/s/Krabi/Phuket" } },
+      { kind: "bus", emoji: "🚗", title: "Drive or taxi (about 162 km)", durationMin: 150, link: { label: "Driving route", url: "https://www.rome2rio.com/s/Krabi/Phuket" } },
+    ],
+    sources: ["https://www.rome2rio.com/s/Krabi/Phuket"],
+    checked: "2026-12-22", // bus 2 h 21 – 2 h 23 (some about 3 h); drive 2 h 30, 162.2 km
+  },
 ];
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
