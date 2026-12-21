@@ -16,6 +16,7 @@ import {
   describeTraveler,
   describeTrip,
   gatherCandidates,
+  reachable,
   placeForTool,
   sanitizeItinerary,
   type ItineraryProvider,
@@ -111,10 +112,10 @@ export const geminiProvider: ItineraryProvider = {
 
       const itinerary = await generateJson(
         ItinerarySchema,
-        `${context}\n\nVetted candidates (JSON):\n${JSON.stringify(candidatesForPrompt(places, trip.exclude_place_ids))}`,
+        `${context}\n\nVetted candidates (JSON):\n${JSON.stringify(candidatesForPrompt(reachable(places, trip), trip.exclude_place_ids))}`,
         PLAN_SYSTEM,
       );
-      return { itinerary: sanitizeItinerary(itinerary, places, trip.days, trip.exclude_place_ids), places };
+      return { itinerary: sanitizeItinerary(itinerary, reachable(places, trip), trip.days, trip.exclude_place_ids), places };
     }),
 
   suggestSwap: (profile, destination, current, exclude) =>

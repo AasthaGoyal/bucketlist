@@ -26,6 +26,8 @@ export const TripRequestSchema = z.object({
   start_date: z.string().nullable().optional(),
   /** Places already in the trip (e.g. when regenerating one day) that must not be suggested again. */
   exclude_place_ids: z.array(z.string()).optional(),
+  /** The stop's centre. Days stay within a set distance of it; farther places become day-trip ideas. */
+  centre: z.object({ lat: z.number(), lng: z.number() }).nullable().optional(),
   /** Minutes spent travelling into this place on day 1 (makes the arrival day lighter). */
   arrival_travel_min: z.number().optional(),
   /** e.g. "Luzern–Interlaken Express from Lucerne (1 h 50)". */
@@ -147,6 +149,10 @@ export type IdeaPlace = {
   emoji: string;
   category: string;
   role: "breakfast" | "food" | "night" | "sight";
+  /** Set when the place is beyond the day limit: travel minutes each way from the stop's centre. */
+  day_trip_min?: number | null;
+  /** For a day trip: a fetched food place near it, suggested with it so the day needn't return to the city for lunch. */
+  food_near?: Omit<IdeaPlace, "day_trip_min" | "food_near"> | null;
 };
 
 export type BookingRow = {

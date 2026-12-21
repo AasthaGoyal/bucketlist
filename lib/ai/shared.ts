@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { medianCentre, nearMap } from "./nearby";
 import type { VettedPlace } from "../places";
 import type { Itinerary, ItineraryActivity, ParsedBooking, Profile, TripRequest } from "../schemas";
 
@@ -77,6 +78,11 @@ export const BOOKING_INSTRUCTION =
   "Extract every flight leg and hotel stay from this booking confirmation. " +
   "Use ISO 8601 datetimes with the local offset if shown. Use empty strings for unknown fields. " +
   "Ignore marketing content.";
+
+/** The fetched places a plan may use: within reach of the stop's centre (far ones become day-trip ideas). */
+export function reachable(places: Map<string, VettedPlace>, trip: Pick<TripRequest, "centre">) {
+  return nearMap(places, trip.centre ?? medianCentre([...places.values()]));
+}
 
 export function candidatesForPrompt(places: Map<string, VettedPlace>, exclude: string[] = []) {
   const banned = new Set(exclude);

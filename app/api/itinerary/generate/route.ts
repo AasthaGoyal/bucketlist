@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ai } from "@/lib/ai";
-import { ideasFrom } from "@/lib/ai/rules";
+import { classify, ideasFrom } from "@/lib/ai/rules";
+import { fixLongHops, kindOfCategory, medianCentre, nearMap } from "@/lib/ai/nearby";
 import { errorResponse, jsonError, loadProfile, loadTaste, requireUser } from "@/lib/api";
 import { FOOD_ACTIVITY_SHARE, stopStartDays } from "@/lib/itinerary";
 import type { BookingRow, ItineraryItemRow, TripRow, TripStopRow } from "@/lib/schemas";
@@ -100,6 +101,7 @@ export async function POST(req: Request) {
           // trip budgets include the stay; the itinerary only plans food + activities
           budget: Math.max(1, Math.round(perDayBudget * daysToBuild)),
           budget_known: budgetKnown,
+          centre: stop.lat != null && stop.lng != null ? { lat: stop.lat, lng: stop.lng } : null,
           currency: trip.currency,
           start_date: trip.start_date ? addDays(trip.start_date, firstDay) : null,
           exclude_place_ids: exclude,
@@ -107,7 +109,7 @@ export async function POST(req: Request) {
             ? { arrival_travel_min: arrival!.option.durationMin, arrival_note: `${arrival!.option.title} from ${arrival!.from}` }
             : {}),
         }
-      : { destination: trip.destination, days: trip.days, budget: Math.max(1, Number(trip.budget) || 0), budget_known: budgetKnown, currency: trip.currency, start_date: trip.start_date, exclude_place_ids: exclude };
+      : { destination: trip.destination, days: trip.days, budget: Math.max(1, Number(trip.budget) || 0), budget_known: budgetKnown, centre: null, currency: trip.currency, start_date: trip.start_date, exclude_place_ids: exclude };
 
     const tAi = Date.now();
     // Bookable tours are looked up while the AI plans (whole-stop builds only); any Viator trouble just means no tours.
@@ -156,6 +158,38 @@ export async function POST(req: Request) {
         };
       }),
     );
+    // Final check: no hop over an hour inside a day. Swaps use places already fetched (no extra Google calls);
+    // locked cards and journey cards never move. Anything that can't be swapped goes back to "More places".
+    const centre = request.centre ?? medianCentre([...places.values()]);
+    const inScope = (d: number) => d >= firstDay && d < firstDay + daysToBuild;
+    const taken = new Set([...rows.map((r) => r.place_id), ...keep.map((i) => i.place_id), ...exclude].filter((x): x is string => !!x));
+    const hops = fixLongHops({
+      movable: rows,
+      fixed: keep.filter((i) => i.locked && inScope(i.day_index) && i.category !== "transport"),
+      pool: [...nearMap(places, centre).values()].filter((p) => !taken.has(p.place_id)),
+      used: taken,
+      kindOf: kindOfCategory,
+      placeKind: (p) => classify(p).role,
+      toItem: (p, was) => {
+        const c = classify(p);
+        return {
+          ...was,
+          title: p.name,
+          emoji: c.emoji,
+          category: c.category,
+          place_id: p.place_id,
+          address: p.address,
+          rating: p.rating,
+          review_count: p.review_count,
+          est_cost: settleCost(null, p.price_level, budgetKnown, c.category),
+          lat: p.lat,
+          lng: p.lng,
+          why_for_you: `Close to the rest of this day: ⭐ ${p.rating} from ${p.review_count.toLocaleString("en-GB")} reviews.`,
+        };
+      },
+    });
+    rows = hops.items;
+
     // ✨ Tours picked for this traveller go straight into the days, making room where needed.
     let tourRows: ReturnType<typeof tourRow>[] = [];
     if (stop && !single && tours.length) {
@@ -207,7 +241,7 @@ export async function POST(req: Request) {
       const themes = single
         ? [...(stop.day_themes ?? []).filter((t) => t.day_index !== onlyDay), ...newThemes].sort((a, b) => a.day_index - b.day_index)
         : newThemes;
-      const freshIdeas = ideasFrom(places, usedIds);
+      const freshIdeas = ideasFrom(places, usedIds, 15, centre);
       const ideas = single ? mergeIdeas(stop.ideas ?? [], freshIdeas, usedIds) : freshIdeas;
       const { error } = await supabase.from("trip_stops").update({ day_themes: themes, ideas }).eq("id", stop.id);
       if (error && !/day_themes|ideas/.test(error.message)) throw new Error(error.message);
@@ -226,10 +260,11 @@ export async function POST(req: Request) {
     }
 
     const timings = { total_ms: Date.now() - t0, ai_ms: aiMs };
+    if (hops.fixes.length) console.log(`[generate] long hops fixed: ${JSON.stringify(hops.fixes)}`);
     console.log(
       `[generate] ${stop ? stop.place_name : trip.destination}${single ? ` day ${onlyDay! + 1}` : ""} · ${provider}${fallback ? " (fallback)" : ""} · ai ${aiMs}ms · total ${timings.total_ms}ms`,
     );
-    return NextResponse.json({ ok: true, fallback, provider, summary: itinerary.summary, timings });
+    return NextResponse.json({ ok: true, fallback, provider, summary: itinerary.summary, timings, hop_fixes: hops.fixes.length });
   } catch (err) {
     if (!single) await supabase.from("trips").update({ status: "error" }).eq("id", tripId);
     return errorResponse(err);

@@ -3,6 +3,9 @@
  * out of quota/unavailable. Same live, freshness-filtered Google Places data; deterministic logic.
  */
 import { searchVettedPlaces, type VettedPlace } from "../places";
+import type { IdeaPlace } from "../schemas";
+import { km } from "../route";
+import { DAY_TRIP_FOOD_KM, medianCentre, minutesFrom, splitByReach } from "./nearby";
 import type { Itinerary, ItineraryActivity, Profile, TripRequest } from "../schemas";
 import type { ItineraryProvider } from "./shared";
 
@@ -189,13 +192,18 @@ export function buildItinerary(
   found: { place: VettedPlace; interest: string }[],
 ): { itinerary: Itinerary; places: Map<string, VettedPlace> } {
   const places = new Map<string, VettedPlace>();
-  const candidates: Candidate[] = [];
+  let candidates: Candidate[] = [];
   const excluded = new Set(trip.exclude_place_ids ?? []);
   for (const { place, interest } of found) {
     if (places.has(place.place_id) || excluded.has(place.place_id)) continue;
     places.set(place.place_id, place);
     candidates.push({ ...place, interest, ...classify(place), score: score(place) });
   }
+
+  // Days only use places within reach of the stop's centre; farther ones stay in `places` for "More places" (day trips).
+  const reachCentre = trip.centre ?? medianCentre(candidates);
+  const all = candidates;
+  candidates = splitByReach(all, reachCentre).near;
 
   const template = TEMPLATES[profile.pace];
   const perActivity = trip.budget / Math.max(1, trip.days * template.length);
@@ -325,15 +333,31 @@ export const rulesProvider: ItineraryProvider = {
   },
 };
 
-/** Unused vetted places, best first, for the Ideas tray. */
-export function ideasFrom(places: Map<string, VettedPlace>, usedIds: Set<string>, limit = 15) {
-  return [...places.values()]
-    .filter((p) => !usedIds.has(p.place_id))
-    .map((p) => ({ p, c: classify(p), s: score(p) }))
-    .sort((a, b) => b.s - a.s)
-    .slice(0, limit)
-    .map(({ p, c }) => ({
+/**
+ * Unused vetted places, best first, for the Ideas tray ("More places"). Places beyond the day limit come after the
+ * nearby ones, marked as day trips with the travel time and, when one was fetched, a food place near them.
+ */
+export function ideasFrom(places: Map<string, VettedPlace>, usedIds: Set<string>, limit = 15, centre?: Pt | null, dayTrips = 5): IdeaPlace[] {
+  const all = [...places.values()];
+  const mid = centre ?? medianCentre(all);
+  const toIdea = (p: VettedPlace) => {
+    const c = classify(p);
+    return {
       place_id: p.place_id, name: p.name, address: p.address, lat: p.lat, lng: p.lng,
       rating: p.rating, review_count: p.review_count, emoji: c.emoji, category: c.category, role: c.role,
-    }));
+    };
+  };
+  const unused = all.filter((p) => !usedIds.has(p.place_id)).sort((a, b) => score(b) - score(a));
+  const { near, far } = splitByReach(unused, mid);
+  const food = all.filter((p) => !usedIds.has(p.place_id) && classify(p).role === "food" && p.lat != null && p.lng != null);
+  const trips = far
+    .filter((p) => classify(p).role === "sight")
+    .slice(0, dayTrips)
+    .map((p) => {
+      const lunch = food
+        .filter((f) => f.place_id !== p.place_id && km(f as Pt, p as Pt) <= DAY_TRIP_FOOD_KM)
+        .sort((a, b) => score(b) - score(a))[0];
+      return { ...toIdea(p), day_trip_min: minutesFrom(mid, p), food_near: lunch ? toIdea(lunch) : null };
+    });
+  return [...near.slice(0, limit).map(toIdea), ...trips];
 }

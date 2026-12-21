@@ -9,7 +9,7 @@ import { km } from "@/lib/route";
 import { journeyCard } from "@/lib/journey-card";
 import { TIME_SLOTS } from "@/lib/schemas";
 import { costTotal, hasBudget, totalLabel } from "@/lib/prices";
-import { LOCALE, checkedCount, defaultTripTitle, fmtMoney, formatDay, groupByDay, moveItem, runPool, stopForDay, toWallClockUtc } from "@/lib/itinerary";
+import { LOCALE, checkedCount, fmtDuration, defaultTripTitle, fmtMoney, formatDay, groupByDay, moveItem, runPool, stopForDay, toWallClockUtc } from "@/lib/itinerary";
 import { Board, type DayActions } from "./Board";
 import { AtAGlance } from "./AtAGlance";
 import { BookingModal } from "./BookingModal";
@@ -72,7 +72,7 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
   const setItems = useCallback((fn: (prev: ItineraryItemRow[]) => ItineraryItemRow[]) => setItemsState(fn), []);
   const flash = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(""), 3500);
+    setTimeout(() => setToast(""), Math.max(3500, msg.length * 55)); // longer messages stay up long enough to read
   };
 
   async function reload() {
@@ -225,12 +225,15 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
   /** Put an idea from the tray into a day (at `index`, or the end). */
   async function addIdea(idea: IdeaPlace, stop: TripStopRow, day: number, index: number) {
     const dayItems = groupByDay(items, trip.days)[day] ?? [];
-    const at = Math.min(index, dayItems.length);
+    // A day trip leads the day (out in the morning), with lunch near it, so the day doesn't come back to the city mid-day.
+    const dayTrip = idea.day_trip_min != null;
+    const at = dayTrip ? 0 : Math.min(index, dayItems.length);
     const prev = dayItems[at - 1]?.sort_order;
     const next = dayItems[at]?.sort_order;
-    const sort_order = prev == null ? (next ?? 20) - 10 : next == null ? prev + 10 : Math.floor((prev + next) / 2);
-    const slot = idea.role === "breakfast" ? "morning" : idea.role === "night" ? "evening" : idea.role === "food" ? (day % 2 ? "evening" : "afternoon") : "afternoon";
+    const sort_order = prev == null ? (next ?? 30) - 20 : next == null ? prev + 10 : Math.floor((prev + next) / 2);
+    const slot = dayTrip ? "morning" : idea.role === "breakfast" ? "morning" : idea.role === "night" ? "evening" : idea.role === "food" ? (day % 2 ? "evening" : "afternoon") : "afternoon";
     const owner = stopForDay(stops, day)?.stop ?? stop;
+    const lunch = dayTrip && idea.food_near && !items.some((i) => i.place_id === idea.food_near!.place_id) ? idea.food_near : null;
     const { data, error } = await supabase
       .from("itinerary_items")
       .insert({
@@ -248,18 +251,41 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
         review_count: idea.review_count,
         lat: idea.lat,
         lng: idea.lng,
-        duration_min: idea.role === "sight" ? 90 : 75,
-        why_for_you: `Added from your ideas · ⭐ ${idea.rating.toFixed(1)} from ${idea.review_count.toLocaleString(LOCALE)} reviews`,
+        duration_min: dayTrip ? 180 : idea.role === "sight" ? 90 : 75,
+        why_for_you: dayTrip
+          ? `Day trip · about ${fmtDuration(idea.day_trip_min!)} each way · ⭐ ${idea.rating.toFixed(1)} from ${idea.review_count.toLocaleString(LOCALE)} reviews`
+          : `Added from your ideas · ⭐ ${idea.rating.toFixed(1)} from ${idea.review_count.toLocaleString(LOCALE)} reviews`,
       })
       .select()
       .single();
     if (error) return flash(`😕 ${error.message}`);
-    setItemsState((xs) => [...xs, data as ItineraryItemRow]);
-    // take it out of the tray
-    const remaining = (stop.ideas ?? []).filter((i) => i.place_id !== idea.place_id);
+    const added = [data as ItineraryItemRow];
+    if (lunch) {
+      const { data: food } = await supabase
+        .from("itinerary_items")
+        .insert({
+          trip_id: trip.id, stop_id: owner.id, day_index: day, sort_order: sort_order + 5, time_slot: "afternoon",
+          title: lunch.name, emoji: lunch.emoji, category: lunch.category, place_id: lunch.place_id, address: lunch.address,
+          rating: lunch.rating, review_count: lunch.review_count, lat: lunch.lat, lng: lunch.lng, duration_min: 75,
+          why_for_you: `Lunch near ${idea.name}, so you don't need to head back first · ⭐ ${lunch.rating.toFixed(1)}`,
+        })
+        .select()
+        .single();
+      if (food) added.push(food as ItineraryItemRow);
+    }
+    setItemsState((xs) => [...xs, ...added]);
+    // take it (and its lunch) out of the tray
+    const gone = new Set(added.map((a) => a.place_id));
+    const remaining = (stop.ideas ?? []).filter((i) => !gone.has(i.place_id));
     setStops((ss) => ss.map((x) => (x.id === stop.id ? { ...x, ideas: remaining } : x)));
     await supabase.from("trip_stops").update({ ideas: remaining }).eq("id", stop.id);
-    flash(`💡 Added ${idea.name} to Day ${day + 1}`);
+    flash(
+      dayTrip
+        ? `🚆 Day trip to ${idea.name} added to Day ${day + 1}${added.length > 1 ? `, with lunch at ${lunch!.name}` : ""}.${
+            dayItems.length ? ` Day ${day + 1} also has ${dayItems.length} stop${dayItems.length > 1 ? "s" : ""} in town: move ${dayItems.length > 1 ? "them" : "it"} to another day to avoid heading back mid-day.` : ""
+          }`
+        : `💡 Added ${idea.name} to Day ${day + 1}`,
+    );
   }
 
   const dayActions: DayActions = {

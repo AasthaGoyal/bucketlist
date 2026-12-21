@@ -133,6 +133,7 @@ async function liveTextSearch(query: string, maxResults: number): Promise<RawPla
   const key = process.env.GOOGLE_PLACES_API_KEY;
   if (!key) throw new Error("GOOGLE_PLACES_API_KEY is not set");
   await spendPlacesCall(await db()); // counts toward today's cap; throws when it's used up
+  console.log(`[places] live Google search: ${query}`); // cached searches don't log, so this counts the paid ones
 
   const res = await fetch(TEXT_SEARCH_URL, {
     method: "POST",

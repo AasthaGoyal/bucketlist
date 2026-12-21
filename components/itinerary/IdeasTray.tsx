@@ -4,7 +4,7 @@ import { useDraggable } from "@dnd-kit/core";
 import clsx from "clsx";
 import type { IdeaPlace, TripStopRow } from "@/lib/schemas";
 import type { Experience } from "@/lib/viator";
-import { stopStartDays } from "@/lib/itinerary";
+import { fmtDuration, stopStartDays } from "@/lib/itinerary";
 import { ExperienceCard } from "./ExperienceCard";
 
 export const TOUR_PREFIX = "exp:";
@@ -220,6 +220,11 @@ function IdeaChip({ idea, stopId, days, onAdd }: { idea: IdeaPlace; stopId: stri
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{idea.name}</p>
           <p className="text-xs text-muted">⭐ {idea.rating.toFixed(1)} · {idea.category}</p>
+          {idea.day_trip_min != null && (
+            <p className="mt-0.5 text-xs font-semibold text-brand" data-day-trip>
+              🚆 Day trip · ~{fmtDuration(idea.day_trip_min)} each way
+            </p>
+          )}
         </div>
       </div>
       <select
