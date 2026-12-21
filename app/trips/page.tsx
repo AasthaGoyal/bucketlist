@@ -77,7 +77,7 @@ export default async function TripsPage() {
                   {stops.length > 1 && <p className="mt-2 truncate text-sm text-muted">{stops.map((s) => s.place_name).join(" → ")}</p>}
                   <p className="mt-auto pt-3 text-sm text-muted">
                     {t.start_date ? "📅 " + new Date(`${t.start_date}T00:00:00Z`).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) + " · " : ""}
-                    {t.days} day{t.days > 1 ? "s" : ""} · {fmtMoney(Number(t.budget), t.currency)}
+                    {t.days} day{t.days > 1 ? "s" : ""}{Number(t.budget) > 0 ? ` · ${fmtMoney(Number(t.budget), t.currency)}` : ""}
                   </p>
                 </Postcard>
               </Link>

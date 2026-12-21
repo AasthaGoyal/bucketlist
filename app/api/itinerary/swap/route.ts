@@ -6,6 +6,7 @@ import type { ItineraryItemRow, TripRow, TripStopRow } from "@/lib/schemas";
 import { toursNear } from "@/lib/viator";
 import { fitTours, reasonFor, tourRow } from "@/lib/tour-picks";
 import { LIMIT_MESSAGES, claimUsage } from "@/lib/usage";
+import { hasBudget, settleCost } from "@/lib/prices";
 
 export const maxDuration = 60;
 
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
       address: place?.address ?? null,
       rating: place?.rating ?? null,
       review_count: place?.review_count ?? null,
-      est_cost: activity.est_cost,
+      est_cost: settleCost(activity.est_cost, place?.price_level, hasBudget(trip.budget), activity.category),
       duration_min: activity.duration_min,
       lat: place?.lat ?? null,
       lng: place?.lng ?? null,

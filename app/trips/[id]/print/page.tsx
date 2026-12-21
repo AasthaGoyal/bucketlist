@@ -32,7 +32,7 @@ export default async function PrintTripPage({ params }: { params: Promise<{ id: 
           {st.length > 1 && <p className="mt-1 text-muted">{st.map((s) => s.place_name).join(" → ")}</p>}
           <p className="mt-1 text-sm">
             {trip.start_date ? `📅 ${new Date(`${trip.start_date}T00:00:00Z`).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })} · ` : ""}
-            {trip.days} days · 💰 {fmtMoney(Number(trip.budget), trip.currency)} budget
+            {trip.days} days{Number(trip.budget) > 0 ? ` · 💰 ${fmtMoney(Number(trip.budget), trip.currency)} budget` : ""}
           </p>
         </div>
         <Logo size="sm" />

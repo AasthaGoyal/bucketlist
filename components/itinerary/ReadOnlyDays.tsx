@@ -1,11 +1,12 @@
 import { outHrefForUrl } from "@/lib/affiliates";
+import { costLabel, itemCost } from "@/lib/prices";
 import type { ItineraryItemRow, TripRow, TripStopRow } from "@/lib/schemas";
-import { DAY_COLORS, SLOT_META, checkedAgo, fmtDuration, fmtMoney, formatDay, groupByDay, stopForDay, stopStartDays, themeForDay } from "@/lib/itinerary";
+import { DAY_COLORS, SLOT_META, checkedAgo, fmtDuration, formatDay, groupByDay, stopForDay, stopStartDays, themeForDay } from "@/lib/itinerary";
 
 const SLOT_ORDER = { morning: 0, afternoon: 1, evening: 2 } as const;
 
 /** Day-by-day itinerary without editing: used by share links and the PDF/print page. */
-export function ReadOnlyDays({ trip, items, stops, showCost = true }: { trip: Pick<TripRow, "days" | "start_date" | "currency" | "day_themes">; items: ItineraryItemRow[]; stops: TripStopRow[]; showCost?: boolean }) {
+export function ReadOnlyDays({ trip, items, stops, showCost = true }: { trip: Pick<TripRow, "days" | "start_date" | "currency" | "day_themes"> & { budget?: number | null }; items: ItineraryItemRow[]; stops: TripStopRow[]; showCost?: boolean }) {
   const byDay = groupByDay(items, trip.days);
   const starts = stopStartDays(stops);
   return (
@@ -48,7 +49,7 @@ export function ReadOnlyDays({ trip, items, stops, showCost = true }: { trip: Pi
                       <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
                         {it.rating != null && <span>⭐ {Number(it.rating).toFixed(1)}{it.review_count ? ` (${it.review_count.toLocaleString("en-GB")})` : ""}</span>}
                         {!!it.duration_min && <span>⏱ {fmtDuration(it.duration_min)}</span>}
-                        {showCost && it.est_cost != null && <span>💰 {Number(it.est_cost) === 0 ? "Free" : fmtMoney(Number(it.est_cost), trip.currency)}</span>}
+                        {showCost && <span>💰 {costLabel(itemCost(it, trip.budget), trip.currency)}</span>}
                         {it.place_id && <span className="font-semibold text-sea">✅ Checked {checkedAgo(it.created_at) ?? "live"}</span>}
                       </p>
                       {it.address && <p className="mt-0.5 text-xs text-muted">📍 {it.address}</p>}

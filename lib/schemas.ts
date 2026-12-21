@@ -20,6 +20,8 @@ export const TripRequestSchema = z.object({
   destination: z.string().min(2).max(120),
   days: z.number().int().min(1).max(30),
   budget: z.number().positive(),
+  /** false when the traveller entered no budget: `budget` is then a placeholder and prices aren't estimated from it. */
+  budget_known: z.boolean().optional(),
   currency: z.string().length(3).default("USD"),
   start_date: z.string().nullable().optional(),
   /** Places already in the trip (e.g. when regenerating one day) that must not be suggested again. */

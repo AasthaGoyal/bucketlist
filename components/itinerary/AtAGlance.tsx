@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import clsx from "clsx";
 import type { BookingRow, ItineraryItemRow, TripRow, TripStopRow } from "@/lib/schemas";
-import { DAY_COLORS, SLOT_META, bookingsForDay, dayCost, fmtMoney, formatDay, groupByDay, themeForDay } from "@/lib/itinerary";
+import { costTotal, totalLabel } from "@/lib/prices";
+import { DAY_COLORS, SLOT_META, bookingsForDay, formatDay, groupByDay, themeForDay } from "@/lib/itinerary";
 import { LEG_LEGEND, bestDirectionsMode, dayRoute, directionsUrl, legStyle } from "@/lib/map";
 import { BookingChip } from "./BookingChip";
 import { stopInfo } from "./Board";
@@ -69,6 +70,7 @@ export function AtAGlance({ trip, items, bookings, stops = [] }: { trip: TripRow
             stops={stops}
             day={day}
             currency={trip.currency}
+            budget={trip.budget}
             hotel={hotel}
             hoveredId={hovered}
             onSelectDay={pickDay}
@@ -171,7 +173,7 @@ export function AtAGlance({ trip, items, bookings, stops = [] }: { trip: TripRow
                   <div className="flex items-center gap-2">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold text-white" style={{ background: color }}>{d + 1}</span>
                     <p className="min-w-0 flex-1 truncate text-sm font-semibold">{theme?.theme ?? `Day ${d + 1}`}</p>
-                    <span className="shrink-0 text-xs text-muted">{fmtMoney(dayCost(its), trip.currency)}</span>
+                    <span className="shrink-0 text-xs text-muted">{totalLabel(costTotal(its, trip.budget), trip.currency)}</span>
                   </div>
                   {/* line 2: weekday · emojis by time of day */}
                   <div className="mt-1 flex items-center gap-2 pl-8 text-xs text-muted">

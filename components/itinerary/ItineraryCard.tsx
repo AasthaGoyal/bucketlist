@@ -6,6 +6,7 @@ import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
 import type { ItineraryItemRow, StopArrival } from "@/lib/schemas";
 import { LOCALE, SLOT_META, checkedAgo, fmtDuration, fmtMoney } from "@/lib/itinerary";
+import { costLabel, itemCost } from "@/lib/prices";
 
 export type DayOption = { day: number; label: string };
 
@@ -29,7 +30,8 @@ const noDrag = {
   onKeyDown: (e: React.KeyboardEvent) => e.stopPropagation(),
 };
 
-export function SortableCard({ item, currency, color, busy, actions, arrival }: {
+export function SortableCard({ item, currency, budget, color, busy, actions, arrival }: {
+  budget?: number | null;
   item: ItineraryItemRow;
   currency: string;
   color: string;
@@ -44,12 +46,13 @@ export function SortableCard({ item, currency, color, busy, actions, arrival }: 
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={clsx(isDragging && "opacity-30")}
     >
-      <CardBody item={item} currency={currency} color={color} busy={busy} actions={actions} arrival={arrival} dragProps={{ ...attributes, ...listeners }} />
+      <CardBody item={item} currency={currency} budget={budget} color={color} busy={busy} actions={actions} arrival={arrival} dragProps={{ ...attributes, ...listeners }} />
     </div>
   );
 }
 
-export function CardBody({ item, currency, color, busy, actions, dragProps, overlay, arrival }: {
+export function CardBody({ item, currency, budget, color, busy, actions, dragProps, overlay, arrival }: {
+  budget?: number | null;
   item: ItineraryItemRow;
   currency: string;
   color: string;
@@ -108,7 +111,7 @@ export function CardBody({ item, currency, color, busy, actions, dragProps, over
             {item.rating != null && (
               <span>⭐ {Number(item.rating).toFixed(1)}{item.review_count ? ` (${item.review_count.toLocaleString(LOCALE)})` : ""}</span>
             )}
-            {item.est_cost != null && <span>💰 {Number(item.est_cost) === 0 ? "Free" : fmtMoney(Number(item.est_cost), currency)}</span>}
+            <span>💰 {costLabel(itemCost(item, budget), currency)}</span>
             {!!item.duration_min && <span>⏱ {fmtDuration(item.duration_min)}</span>}
           </div>
           {item.why_for_you && <WhyLine text={item.why_for_you} />}

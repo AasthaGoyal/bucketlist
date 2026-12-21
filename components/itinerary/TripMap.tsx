@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { costLabel, itemCost } from "@/lib/prices";
 import { maplibregl } from "@/lib/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { ItineraryItemRow, TripStopRow } from "@/lib/schemas";
-import { DAY_COLORS, SLOT_META, fmtDuration, fmtMoney, stopStartDays } from "@/lib/itinerary";
+import { DAY_COLORS, SLOT_META, fmtDuration, stopStartDays } from "@/lib/itinerary";
 import { dayRoute, legFeatures, legStyle } from "@/lib/map";
 
 // Free, keyless vector tiles (OpenFreeMap).
@@ -22,11 +23,12 @@ const esc = (s: string | null | undefined) =>
  * - day === null & one stop → every place, coloured by day.
  * - day = n → that day's places numbered in visiting order, joined by a line, with walk/transit times.
  */
-export function TripMap({ items, stops = [], day, currency, hotel, hoveredId, onSelectDay, onPickItem }: {
+export function TripMap({ items, stops = [], day, currency, budget, hotel, hoveredId, onSelectDay, onPickItem }: {
   items: ItineraryItemRow[];
   stops?: TripStopRow[];
   day: number | null;
   currency: string;
+  budget?: number | null;
   hotel?: Hotel | null;
   hoveredId?: string | null;
   onSelectDay?: (day: number | null) => void;
@@ -37,8 +39,8 @@ export function TripMap({ items, stops = [], day, currency, hotel, hoveredId, on
   const ready = useRef(false);
   const markers = useRef<maplibregl.Marker[]>([]);
   const markerEls = useRef(new Map<string, HTMLElement>());
-  const latest = useRef({ items, stops, day, hotel, currency });
-  latest.current = { items, stops, day, hotel, currency };
+  const latest = useRef({ items, stops, day, hotel, currency, budget });
+  latest.current = { items, stops, day, hotel, currency, budget };
   const handlers = useRef({ onSelectDay, onPickItem });
   handlers.current = { onSelectDay, onPickItem };
   // last fitted view, so the map can re-fit after its box changes size
@@ -210,7 +212,7 @@ export function TripMap({ items, stops = [], day, currency, hotel, hoveredId, on
       `${slot.emoji} ${slot.label}`,
       it.rating != null ? `⭐ ${Number(it.rating).toFixed(1)}` : null,
       it.duration_min ? `⏱ ${fmtDuration(it.duration_min)}` : null,
-      it.est_cost != null ? `💰 ${Number(it.est_cost) === 0 ? "Free" : fmtMoney(Number(it.est_cost), currency)}` : null,
+      `💰 ${costLabel(itemCost(it, latest.current.budget), currency)}`,
     ].filter(Boolean).join(" · ");
     const html =
       `<div style="font:13px system-ui;max-width:240px">` +

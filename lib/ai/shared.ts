@@ -45,7 +45,9 @@ export function describeTrip(t: TripRequest, bookingsNote?: string) {
   return [
     `Destination: ${t.destination}`,
     `Length: ${t.days} day(s)`,
-    `Total budget for activities & food: ${t.budget} ${t.currency} per person`,
+    t.budget_known === false
+      ? `Budget: not set. Don't guess prices: use est_cost 0 for every activity (the app shows these as "price not available").`
+      : `Total budget for activities & food: ${t.budget} ${t.currency} per person`,
     t.start_date ? `Start date: ${t.start_date}` : null,
     bookingsNote ? `Known bookings:\n${bookingsNote}` : null,
     t.exclude_place_ids?.length ? "Some places are already in the trip; do not repeat them (they are excluded from the candidates)." : null,

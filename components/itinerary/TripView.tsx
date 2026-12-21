@@ -8,7 +8,8 @@ import type { BookingRow, IdeaPlace, ItineraryItemRow, ParsedBooking, TripRow, T
 import { km } from "@/lib/route";
 import { journeyCard } from "@/lib/journey-card";
 import { TIME_SLOTS } from "@/lib/schemas";
-import { LOCALE, checkedCount, dayCost, defaultTripTitle, fmtMoney, formatDay, groupByDay, moveItem, runPool, stopForDay, toWallClockUtc } from "@/lib/itinerary";
+import { costTotal, hasBudget, totalLabel } from "@/lib/prices";
+import { LOCALE, checkedCount, defaultTripTitle, fmtMoney, formatDay, groupByDay, moveItem, runPool, stopForDay, toWallClockUtc } from "@/lib/itinerary";
 import { Board, type DayActions } from "./Board";
 import { AtAGlance } from "./AtAGlance";
 import { BookingModal } from "./BookingModal";
@@ -162,6 +163,16 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
   const displayTitle = trip.title || defaultTripTitle(trip, stops);
   const checked = checkedCount(items);
   const emptyDays = groupByDay(items, trip.days).filter((d) => d.length === 0).length;
+
+  /** Sets the trip's budget (trips saved without one store 0). Prices already in the plan aren't changed. */
+  async function saveBudget(value: number) {
+    if (!(value > 0)) return;
+    const budget = Math.round(value);
+    const { error } = await supabase.from("trips").update({ budget }).eq("id", trip.id);
+    if (error) return flash(`😕 ${error.message}`);
+    setTrip((t) => ({ ...t, budget }));
+    flash("💰 Budget set");
+  }
 
   async function saveTrip(title: string, startDate: string | null) {
     const update = { title, start_date: startDate, saved_at: new Date().toISOString() };
@@ -432,10 +443,13 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
     await supabase.from("bookings").delete().eq("id", id);
   }
 
-  const total = dayCost(items);
+  const costs = costTotal(items, trip.budget);
+  const total = costs.sum;
   const budget = Number(trip.budget);
-  const pct = budget ? Math.min(100, (total / budget) * 100) : 0;
-  const over = total > budget;
+  const withBudget = hasBudget(budget);
+  const pct = withBudget ? Math.min(100, (total / budget) * 100) : 0;
+  const over = withBudget && total > budget;
+  const notCounted = costs.missing ? `, not counting ${costs.missing} ${costs.missing === 1 ? "place" : "places"} without prices` : "";
 
   return (
     <div className="space-y-6">
@@ -512,7 +526,7 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
         defaultTitle={displayTitle}
         startDate={trip.start_date}
         days={trip.days}
-        budgetLabel={fmtMoney(Number(trip.budget), trip.currency)}
+        budgetLabel={withBudget ? fmtMoney(budget, trip.currency) : "No budget set"}
         emptyDays={emptyDays}
         onClose={() => setSaveOpen(false)}
         onSave={saveTrip}
@@ -528,20 +542,45 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
 
       {/* budget + bookings */}
       <div className="grid gap-4 md:grid-cols-[1fr_1.4fr]">
-        <div className="card p-4">
-          <div className="flex items-baseline justify-between text-sm">
-            <span className="font-semibold text-brand">💰 Budget</span>
-            <span className={clsx(over ? "font-semibold text-pin-ink" : "text-muted")}>
-              {fmtMoney(total, trip.currency)} / {fmtMoney(budget, trip.currency)}
-            </span>
+        {withBudget ? (
+          <div className="card p-4">
+            <div className="flex items-baseline justify-between gap-2 text-sm">
+              <span className="font-semibold text-brand">💰 Budget</span>
+              <span className={clsx("text-right", over ? "font-semibold text-pin-ink" : "text-muted")}>
+                {totalLabel(costs, trip.currency)} / {fmtMoney(budget, trip.currency)}
+              </span>
+            </div>
+            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-surface-2">
+              <motion.div className="h-full rounded-full" style={{ background: over ? "var(--pin)" : "var(--leaf)" }} animate={{ width: `${pct}%` }} />
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              {over
+                ? `${fmtMoney(total - budget, trip.currency)} over${notCounted}. Try swapping a pricey stop.`
+                : costs.priced
+                  ? `${fmtMoney(budget - total, trip.currency)} left${notCounted}${costs.missing ? "" : " for treats 🍦"}`
+                  : "No price data yet for these places."}
+            </p>
           </div>
-          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-surface-2">
-            <motion.div className="h-full rounded-full" style={{ background: over ? "var(--pin)" : "var(--leaf)" }} animate={{ width: `${pct}%` }} />
-          </div>
-          <p className="mt-2 text-xs text-muted">
-            {over ? `${fmtMoney(total - budget, trip.currency)} over. Try swapping a pricey stop.` : `${fmtMoney(budget - total, trip.currency)} left for treats 🍦`}
-          </p>
-        </div>
+        ) : (
+          <form
+            className="card p-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveBudget(Number(new FormData(e.currentTarget).get("budget")));
+            }}
+          >
+            <p className="text-sm font-semibold text-brand">💰 Set a budget</p>
+            <p className="mt-1 text-xs text-muted">
+              Add what you&apos;d like to spend on food and activities to see how this plan fits.{" "}
+              {costs.priced ? `Prices we know so far: ${totalLabel(costs, trip.currency)}.` : "We don't have prices for these places yet."}
+            </p>
+            <div className="mt-2 flex gap-2">
+              <label className="sr-only" htmlFor="trip-budget">Budget in {trip.currency}</label>
+              <input id="trip-budget" name="budget" type="number" min={1} step={1} inputMode="numeric" placeholder={`Budget (${trip.currency})`} className="input w-36 py-1.5 text-sm" />
+              <button className="btn-primary px-3 py-1.5 text-sm">Save</button>
+            </div>
+          </form>
+        )}
         <div className="card p-4">
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-brand">🎫 Flights & stays</span>

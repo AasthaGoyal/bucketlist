@@ -17,7 +17,8 @@ import {
 import clsx from "clsx";
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { BookingRow, IdeaPlace, ItineraryItemRow, TripRow, TripStopRow } from "@/lib/schemas";
-import { DAY_COLORS, PACE_META, bookingsForDay, dayCost, dayKey, dayPace, fmtMoney, formatDay, groupByDay, lightenSuggestion, moveItem, stopForDay, stopStartDays, themeForDay } from "@/lib/itinerary";
+import { costTotal, totalLabel } from "@/lib/prices";
+import { DAY_COLORS, PACE_META, bookingsForDay, dayKey, dayPace, formatDay, groupByDay, lightenSuggestion, moveItem, stopForDay, stopStartDays, themeForDay } from "@/lib/itinerary";
 import { CardBody, SortableCard, type CardActions } from "./ItineraryCard";
 import { BookingChip } from "./BookingChip";
 import { IdeaPreview, IdeasTray, TourPreview, parseIdeaDragId, parseTourDragId } from "./IdeasTray";
@@ -196,7 +197,7 @@ export function Board({
         onAddTour={(exp, stop, day) => onAddTour(exp, stop, day, Number.MAX_SAFE_INTEGER)}
       />
       <DragOverlay>
-        {active && <CardBody item={active} currency={trip.currency} color={stopInfo(stops, active.day_index)?.color ?? DAY_COLORS[active.day_index % DAY_COLORS.length]} overlay />}
+        {active && <CardBody item={active} currency={trip.currency} budget={trip.budget} color={stopInfo(stops, active.day_index)?.color ?? DAY_COLORS[active.day_index % DAY_COLORS.length]} overlay />}
         {activeIdea && <IdeaPreview idea={activeIdea} />}
         {activeTour && <TourPreview exp={activeTour} />}
       </DragOverlay>
@@ -269,7 +270,7 @@ function DayColumn({ dayIndex, stop, stops, trip, items, bookings, busyIds, acti
         {theme && <p className="text-sm font-medium leading-snug">{theme.theme}</p>}
         <div className="mt-1 flex items-center justify-between text-xs text-muted">
           <span>{theme?.neighborhood && `📍 ${theme.neighborhood}`}</span>
-          <span>{fmtMoney(dayCost(items), trip.currency)}</span>
+          <span>{totalLabel(costTotal(items, trip.budget), trip.currency)}</span>
         </div>
         {items.length > 0 && (
           <div className="mt-2 flex items-center gap-2">
@@ -332,6 +333,7 @@ function DayColumn({ dayIndex, stop, stops, trip, items, bookings, busyIds, acti
                 <SortableCard
                   item={it}
                   currency={trip.currency}
+                  budget={trip.budget}
                   color={color}
                   busy={busyIds.has(it.id)}
                   actions={actions}

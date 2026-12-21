@@ -9,6 +9,7 @@ import { journeyCard } from "@/lib/journey-card";
 import { toursNear } from "@/lib/viator";
 import { fitTours, pickTours, tourRow } from "@/lib/tour-picks";
 import { LIMIT_MESSAGES, claimUsage, placesCapHitToday } from "@/lib/usage";
+import { hasBudget, settleCost } from "@/lib/prices";
 
 export const maxDuration = 300; // research + planning can take a while when the AI is slow
 
@@ -87,6 +88,8 @@ export async function POST(req: Request) {
     const arrival = stop?.arrival ?? null;
     const arrivalToday = !!arrival && (!single || onlyDay === offset);
     const daysToBuild = single ? 1 : stop ? stop.days : trip.days;
+    // No budget entered (saved as 0): prices can't be scaled from it, so unknown prices stay unknown, never 0.
+    const budgetKnown = hasBudget(trip.budget);
     const perDayBudget = stop
       ? (Number(stop.budget ?? (Number(trip.budget) / trip.days) * stop.days) * FOOD_ACTIVITY_SHARE) / stop.days
       : Number(trip.budget) / trip.days;
@@ -96,6 +99,7 @@ export async function POST(req: Request) {
           days: daysToBuild,
           // trip budgets include the stay; the itinerary only plans food + activities
           budget: Math.max(1, Math.round(perDayBudget * daysToBuild)),
+          budget_known: budgetKnown,
           currency: trip.currency,
           start_date: trip.start_date ? addDays(trip.start_date, firstDay) : null,
           exclude_place_ids: exclude,
@@ -103,7 +107,7 @@ export async function POST(req: Request) {
             ? { arrival_travel_min: arrival!.option.durationMin, arrival_note: `${arrival!.option.title} from ${arrival!.from}` }
             : {}),
         }
-      : { destination: trip.destination, days: trip.days, budget: Number(trip.budget), currency: trip.currency, start_date: trip.start_date, exclude_place_ids: exclude };
+      : { destination: trip.destination, days: trip.days, budget: Math.max(1, Number(trip.budget) || 0), budget_known: budgetKnown, currency: trip.currency, start_date: trip.start_date, exclude_place_ids: exclude };
 
     const tAi = Date.now();
     // Bookable tours are looked up while the AI plans (whole-stop builds only); any Viator trouble just means no tours.
@@ -144,7 +148,7 @@ export async function POST(req: Request) {
           address: p?.address ?? null,
           rating: p?.rating ?? null,
           review_count: p?.review_count ?? null,
-          est_cost: a.est_cost,
+          est_cost: settleCost(a.est_cost, p?.price_level, budgetKnown, a.category),
           duration_min: a.duration_min,
           lat: p?.lat ?? null,
           lng: p?.lng ?? null,
