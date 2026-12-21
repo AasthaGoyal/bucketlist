@@ -86,3 +86,33 @@ describe("build progress steps", () => {
     expect(BUILD_STEPS[buildStep(90)].label).toBe("Final touches");
   });
 });
+
+describe("Gemini call log", () => {
+  it("records each call with its duration and outcome, and saves them after the request", async () => {
+    answerQueries = false;
+    vi.stubEnv("GEMINI_API_KEY", "test");
+    const { geminiProvider } = await import("@/lib/ai/gemini");
+    const { withGeminiLog } = await import("@/lib/ai/call-log");
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    const supabase = { from: vi.fn(() => ({ insert })) };
+    await expect(withGeminiLog(supabase as never, () => geminiProvider.generateItinerary(profile, trip))).rejects.toThrow();
+    expect(supabase.from).toHaveBeenCalledWith("ai_calls");
+    const rows = insert.mock.calls[0][0];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ label: "queries", outcome: "timeout", model: expect.any(String) });
+    expect(rows[0].duration_ms).toBeGreaterThanOrEqual(0);
+    expect(rows[0]).not.toHaveProperty("user_id"); // the database fills it in from the session
+  });
+
+  it("never fails the request when the table is missing", async () => {
+    answerQueries = true;
+    const { withGeminiLog } = await import("@/lib/ai/call-log");
+    const { geminiCalls } = await import("@/lib/ai/gemini");
+    const insert = vi.fn().mockResolvedValue({ error: { message: "relation \"ai_calls\" does not exist" } });
+    const out = await withGeminiLog({ from: () => ({ insert }) } as never, async () => {
+      geminiCalls.getStore()!.push({ label: "plan", model: "m", duration_ms: 5, outcome: "ok", limit_ms: 20000, prompt_chars: 1, tokens_in: 1, tokens_out: 1, tokens_thinking: 0 });
+      return "plan built";
+    });
+    expect(out).toBe("plan built");
+  });
+});

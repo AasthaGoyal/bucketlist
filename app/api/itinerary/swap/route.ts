@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ai } from "@/lib/ai";
+import { withGeminiLog } from "@/lib/ai/call-log";
 import { errorResponse, jsonError, loadProfile, requireUser } from "@/lib/api";
 import type { ItineraryItemRow, TripRow, TripStopRow } from "@/lib/schemas";
 import { toursNear } from "@/lib/viator";
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
     const { data: existing } = await supabase.from("itinerary_items").select("place_id").eq("trip_id", trip.id);
     const exclude = (existing ?? []).map((r) => r.place_id).filter(Boolean) as string[];
 
-    const { activity, place } = await ai.suggestSwap(profile, trip.destination, item, exclude);
+    const { activity, place } = await withGeminiLog(supabase, () => ai.suggestSwap(profile, trip.destination, item, exclude));
     const update = {
       title: activity.title,
       emoji: activity.emoji,

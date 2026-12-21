@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ai } from "@/lib/ai";
+import { withGeminiLog } from "@/lib/ai/call-log";
 import { classify, dupCategory, ideasFrom } from "@/lib/ai/rules";
 import { replaceDuplicateRows } from "@/lib/ai/dedupe";
 import { fixLongHops, kindOfCategory, nearMap, stopCentre } from "@/lib/ai/nearby";
@@ -119,7 +120,7 @@ export async function POST(req: Request) {
     // Bookable tours are looked up while the AI plans (whole-stop builds only); any Viator trouble just means no tours.
     const toursP = stop && !single ? toursNear(stop.place_name, stop.lat, stop.lng, trip.currency) : Promise.resolve([]);
     const [{ itinerary, places, fallback, provider }, tours] = await Promise.all([
-      ai.generateItinerary(profile, request, bookingsNote || undefined),
+      withGeminiLog(supabase, () => ai.generateItinerary(profile, request, bookingsNote || undefined)),
       toursP,
     ]);
     const aiMs = Date.now() - tAi;

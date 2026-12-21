@@ -2,6 +2,7 @@
  * Gemini provider (Google AI Studio free tier). Default provider.
  * Needs GEMINI_API_KEY; model can be overridden with GEMINI_MODEL.
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import { ApiError, GoogleGenAI, ThinkingLevel, type Content, type Part } from "@google/genai";
 import { z } from "zod";
 import { searchVettedPlaces } from "../places";
@@ -82,6 +83,14 @@ function jsonSchema(schema: z.ZodType) {
   return rest;
 }
 
+/** One Gemini call, as saved to public.ai_calls (migration 015) for the weekly report. */
+export type GeminiCall = {
+  label: string; model: string; duration_ms: number; outcome: string; limit_ms: number; prompt_chars: number;
+  tokens_in: number | null; tokens_out: number | null; tokens_thinking: number | null;
+};
+/** Collects the Gemini calls made during one request: `geminiCalls.run([], () => ...)`, then save the array. */
+export const geminiCalls = new AsyncLocalStorage<GeminiCall[]>();
+
 /** How a Gemini call ended, for the `[gemini]` log line. */
 function outcomeOf(err: unknown): string {
   if (err instanceof ApiError) return `error ${err.status}`;
@@ -98,11 +107,13 @@ async function generateJson<T>(label: string, schema: z.ZodType<T>, contents: Co
   const timeoutMs = deadline - t0;
   if (timeoutMs < MIN_CALL_MS) {
     console.log(`[gemini] ${label} · ${MODEL} · 0ms · timeout · limit ${Math.max(0, timeoutMs)}ms · not started`);
+    geminiCalls.getStore()?.push({ label, model: MODEL, duration_ms: 0, outcome: "timeout", limit_ms: Math.max(0, timeoutMs), prompt_chars: 0, tokens_in: null, tokens_out: null, tokens_thinking: null });
     throw new ProviderUnavailableError("Gemini didn't respond in time");
   }
   const chars = (typeof contents === "string" ? contents.length : JSON.stringify(contents).length) + (systemInstruction?.length ?? 0);
   let outcome = "ok";
   let usage = "";
+  let tokens: Pick<GeminiCall, "tokens_in" | "tokens_out" | "tokens_thinking"> = { tokens_in: null, tokens_out: null, tokens_thinking: null };
   try {
     const res = await generate({
       model: MODEL,
@@ -116,6 +127,7 @@ async function generateJson<T>(label: string, schema: z.ZodType<T>, contents: Co
       },
     }, deadline);
     const u = res.usageMetadata;
+    if (u) tokens = { tokens_in: u.promptTokenCount ?? null, tokens_out: u.candidatesTokenCount ?? null, tokens_thinking: u.thoughtsTokenCount ?? null };
     if (u) usage = ` · tokens ${u.promptTokenCount ?? 0} in / ${u.candidatesTokenCount ?? 0} out / ${u.thoughtsTokenCount ?? 0} thinking`;
     const text = res.text;
     if (!text) throw new Error("The AI returned an empty answer. Please try again.");
@@ -126,6 +138,7 @@ async function generateJson<T>(label: string, schema: z.ZodType<T>, contents: Co
     outcome = outcomeOf(err);
     throw err;
   } finally {
+    geminiCalls.getStore()?.push({ label, model: MODEL, duration_ms: Date.now() - t0, outcome, limit_ms: timeoutMs, prompt_chars: chars, ...tokens });
     console.log(`[gemini] ${label} · ${MODEL} · ${Date.now() - t0}ms · ${outcome} · limit ${timeoutMs}ms · prompt ${chars} chars${usage}`);
   }
 }
