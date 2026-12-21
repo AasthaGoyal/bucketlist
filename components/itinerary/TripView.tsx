@@ -32,6 +32,32 @@ const LOADING_LINES = [
   "✨ Sprinkling in hidden gems…",
 ];
 
+/**
+ * The build's steps, shown with a seconds counter so a slow build doesn't look frozen. The server answers once, so
+ * the step shown is the usual one at that point in time (places first, then the plan), not a live report.
+ */
+export const BUILD_STEPS = [
+  { at: 0, label: "Finding places" },
+  { at: 6, label: "Checking reviews and opening hours" },
+  { at: 12, label: "Building your days" },
+  { at: 25, label: "Final touches" },
+];
+export const buildStep = (seconds: number) => BUILD_STEPS.reduce((cur, s, i) => (seconds >= s.at ? i : cur), 0);
+
+function BuildSteps({ seconds }: { seconds: number }) {
+  const current = buildStep(seconds);
+  return (
+    <ol className="space-y-1 text-left text-sm" aria-live="polite" data-build-steps>
+      {BUILD_STEPS.map((s, i) => (
+        <li key={s.label} className={i < current ? "text-muted" : i === current ? "font-semibold text-ink" : "text-muted/60"}>
+          {i < current ? "✓" : i === current ? "⏳" : "○"} {s.label}
+          {i === current ? "…" : ""}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function TripView({ trip: initialTrip, initialItems, initialBookings, stops: initialStops = [], autoGenerate, pace = "balanced", partners = [], homeCountry = null }: {
   pace?: "slow" | "balanced" | "packed";
   trip: TripRow;
@@ -52,6 +78,7 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
   const [tab, setTab] = useState<"board" | "glance">("board");
   const [generating, setGenerating] = useState(false);
   const [line, setLine] = useState(0);
+  const [seconds, setSeconds] = useState(0);
   const [stops, setStops] = useState<TripStopRow[]>(initialStops);
   // per-stop build status while generating: name → "waiting" | "building" | "done" | "error"
   const [progress, setProgress] = useState<{ name: string; state: "waiting" | "building" | "done" | "error" }[] | null>(null);
@@ -143,8 +170,14 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
 
   useEffect(() => {
     if (!generating) return;
+    const started = Date.now();
+    setSeconds(0);
     const t = setInterval(() => setLine((l) => (l + 1) % LOADING_LINES.length), 2600);
-    return () => clearInterval(t);
+    const tick = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => {
+      clearInterval(t);
+      clearInterval(tick);
+    };
   }, [generating]);
 
   // ── card actions ──
@@ -648,7 +681,7 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
         <div className="flex items-center gap-3 rounded-2xl border border-brand/30 bg-brand/5 px-4 py-3 text-sm">
           <motion.span className="text-xl" animate={{ rotate: [0, 15, -15, 0] }} transition={{ repeat: Infinity, duration: 1.4 }}>🌍</motion.span>
           <span className="font-medium">
-            Building your trip… <span className="font-normal text-muted">{LOADING_LINES[line]}</span>
+            {BUILD_STEPS[buildStep(seconds)].label}… <span className="font-normal text-muted">{seconds}s · {LOADING_LINES[line]}</span>
           </span>
           <StopChips progress={progress} />
         </div>
@@ -657,13 +690,14 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
       {generating && items.length === 0 ? (
         <div className="card flex flex-col items-center justify-center p-16 text-center">
           <motion.div className="text-6xl" animate={{ rotate: [0, 10, -10, 0], y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.6 }}>🌍</motion.div>
+          <div className="mt-5"><BuildSteps seconds={seconds} /></div>
           <AnimatePresence mode="wait">
-            <motion.p key={line} className="mt-5 font-medium" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
+            <motion.p key={line} className="mt-4 text-sm text-muted" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
               {LOADING_LINES[line]}
             </motion.p>
           </AnimatePresence>
           <div className="mt-4"><StopChips progress={progress} /></div>
-          <p className="mt-2 text-xs text-muted">This takes a minute or two. Good itineraries take research.</p>
+          <p className="mt-2 text-xs text-muted" data-build-seconds>{seconds}s · usually under a minute. Good itineraries take research.</p>
         </div>
       ) : items.length === 0 ? (
         <div className="card p-12 text-center">
