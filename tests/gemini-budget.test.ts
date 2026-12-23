@@ -56,14 +56,15 @@ describe("Gemini 20 s budget", () => {
     vi.stubEnv("GEMINI_API_KEY", "test");
   });
 
-  it("gives up on a hanging first call within 20 s and reports Gemini as unavailable", async () => {
+  it("gives up on a hanging first call within 10 s and reports Gemini as unavailable", async () => {
     answerQueries = false;
-    const { geminiProvider, GEMINI_BUDGET_MS } = await import("@/lib/ai/gemini");
+    const { geminiProvider, GEMINI_BUDGET_MS, QUERIES_LIMIT_MS } = await import("@/lib/ai/gemini");
     expect(GEMINI_BUDGET_MS).toBe(20_000);
+    expect(QUERIES_LIMIT_MS).toBe(10_000);
     await expect(geminiProvider.generateItinerary(profile, trip)).rejects.toThrow("didn't respond in time");
     expect(calls).toHaveLength(1);
-    expect(calls[0].timeoutMs).toBeLessThanOrEqual(20_000);
-    expect(calls[0].timeoutMs).toBeGreaterThan(19_000);
+    expect(calls[0].timeoutMs).toBeLessThanOrEqual(10_000);
+    expect(calls[0].timeoutMs).toBeGreaterThan(9_000);
   });
 
   it("gives the plan call what's left of the 20 s, not counting the Places searches", async () => {

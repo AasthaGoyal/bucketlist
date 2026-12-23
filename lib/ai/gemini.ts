@@ -31,6 +31,12 @@ const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
  * answered 503 "high demand" even for a one-word prompt, so waiting longer only made visitors wait.
  */
 export const GEMINI_BUDGET_MS = 20_000;
+/**
+ * The first call (search ideas, a ~1,000-character prompt) may use only this much of the budget, so a Gemini that
+ * hangs falls back in about 11 s instead of 21 s. Preview tests on 24 Dec 2026: with the whole budget, hung builds
+ * took 22 s against 16 s on the old code. Check ai_call_stats for how long a successful "queries" call takes.
+ */
+export const QUERIES_LIMIT_MS = 10_000;
 /** Reading a booking email has no rules fallback, so it may wait longer. */
 const BOOKINGS_TIMEOUT_MS = 45_000;
 /** Don't start (or retry) a call with less than this left: it can't finish in time. */
@@ -157,7 +163,7 @@ export const geminiProvider: ItineraryProvider = {
 
       // one 20 s budget for both calls; the Places searches in between don't use it up
       let deadline = Date.now() + GEMINI_BUDGET_MS;
-      const { queries } = await generateJson("queries", QuerySuggestionsSchema, context, QUERY_SYSTEM, deadline);
+      const { queries } = await generateJson("queries", QuerySuggestionsSchema, context, QUERY_SYSTEM, Math.min(deadline, Date.now() + QUERIES_LIMIT_MS));
       const tPlaces = Date.now();
       const places = await gatherCandidates(profile, trip, queries);
       deadline += Date.now() - tPlaces;
