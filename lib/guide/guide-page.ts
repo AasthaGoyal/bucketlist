@@ -19,7 +19,7 @@ export const CONTENT_UPDATED = {
   home: "2026-12-21", // new heading
   explore: "2026-11-27",
   legal: "2026-12-08", // /terms and /privacy
-  itineraries: "2026-12-21", // /guides/[country]/[n]-day-itinerary (checked travel times, FAQ wording)
+  itineraries: "2026-12-24", // /guides/[country]/[n]-day-itinerary (checked travel times 21, 22 and 24 Dec; FAQ wording)
   cities: "2026-11-29", // /guides/[country]/[city]
 } as const;
 /** Per-country overrides when only one guide changed, e.g. { japan: "2026-12-05" }. */
