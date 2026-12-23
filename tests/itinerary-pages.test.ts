@@ -39,7 +39,8 @@ describe("itinerary pages", () => {
       expect(back.place.name).toBe("Queenstown");
       expect(back.returning).toBe(true);
       expect(back.arrival?.from).toBe("Te Anau");
-      expect(p.stops.every((s) => !s.arrival || s.arrival.durationMin < 270 || s.arrival.kind === "flight"), `NZ ${n}`).toBe(true);
+      // no long estimated road legs; checked ones (Bay of Islands → Coromandel, 4 h 50 by car) may be longer
+      expect(p.stops.every((s) => !s.arrival || s.arrival.durationMin < 270 || s.arrival.kind === "flight" || !!s.arrival.verified), `NZ ${n}`).toBe(true);
     }
     const p10 = planItinerary(get("new-zealand"), 10);
     expect(p10.stops.map((s) => [s.label ?? s.place.name, s.firstDay, s.lastDay])).toEqual([

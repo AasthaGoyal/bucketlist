@@ -326,6 +326,15 @@ export const KNOWN_LEGS: KnownLeg[] = [
     checked: "2026-12-22", // 2 h 34, 205.9 km (Whitianga: 2 h 45, 221.3 km)
   },
   {
+    between: ["Bay of Islands", "Coromandel"],
+    options: [
+      { kind: "bus", emoji: "🚗", title: "Drive from Paihia to Hahei (about 400 km)", back: "Drive from Hahei to Paihia (about 400 km)", durationMin: 290, link: { label: "Driving route", url: "https://www.rome2rio.com/s/Paihia/Hahei" } },
+      { kind: "bus", emoji: "🚌", title: "InterCity bus via Auckland to Thames, then taxi to Hahei", back: "Taxi from Hahei to Thames, then InterCity bus via Auckland", durationMin: 470, changes: 2, link: { label: "InterCity", url: "https://www.intercity.co.nz/" } },
+    ],
+    sources: ["https://www.rome2rio.com/s/Paihia/Hahei", "https://www.rome2rio.com/s/Paihia/Whitianga"],
+    checked: "2026-12-24", // drive 4 h 50, 400.3 km; bus + taxi 7 h 50 (Whitianga: drive 5 h 1, 415.7 km)
+  },
+  {
     between: ["Wellington", "Queenstown"],
     options: [{ kind: "flight", emoji: "✈️", title: "Direct flight (Air New Zealand, Jetstar)", durationMin: 80 + 150, link: { label: "Air New Zealand", url: "https://www.airnewzealand.com/en-nz/destination-queenstown" } }],
     sources: ["https://www.airnewzealand.com/en-nz/destination-queenstown", "https://www.flightconnections.com/flights-from-wlg-to-zqn"],
@@ -366,6 +375,24 @@ export const KNOWN_LEGS: KnownLeg[] = [
     options: [{ kind: "bus", emoji: "🚌", title: "Bus or limousine van on the expressway", durationMin: 150, fromOnly: true, link: { label: "Hanoi to Ha Long", url: "https://www.vietnamtourism.com/en/transport/hanoi-ha-long" } }],
     sources: ["https://www.vietnamtourism.com/en/transport/hanoi-ha-long"],
     checked: "2026-12-22", // 2 h 30 – 3 h 30 (fares in ₫ left out: no fixed VND rate in lib/fx.ts)
+  },
+  {
+    // No direct flights from Van Don (VDO) to Da Nang: VDO's only non-stop route is seasonal to Ho Chi Minh City.
+    between: ["Ha Long Bay", "Hoi An"],
+    options: [
+      { kind: "flight", emoji: "✈️", title: "Taxi to Hai Phong (Cat Bi) airport, direct flight to Da Nang, then 30 min by road to Hoi An", back: "30 min by road to Da Nang, direct flight to Hai Phong (Cat Bi), then taxi to Ha Long", durationMin: 44 + 80 + 150 + 28, changes: 2, fromOnly: true, link: { label: "Route options", url: "https://www.rome2rio.com/s/Ha-Long-Bay/Hoi-An" } },
+      { kind: "flight", emoji: "✈️", title: "Bus to Hanoi, direct flight to Da Nang, then 30 min by road to Hoi An", back: "30 min by road to Da Nang, direct flight to Hanoi, then bus to Ha Long", durationMin: 150 + 85 + 150 + 28, changes: 2, fromOnly: true, link: { label: "Hanoi to Da Nang flights", url: "https://www.rome2rio.com/s/Hanoi/Da-Nang" } },
+    ],
+    sources: [
+      "https://www.flightconnections.com/flights-from-van-don-vdo",
+      "https://www.rome2rio.com/s/Ha-Long-Bay/Hoi-An",
+      "https://www.rome2rio.com/s/Hanoi/Da-Nang",
+      "https://www.rome2rio.com/s/Da-Nang-Airport-DAD/Hoi-An",
+      "https://www.vietnamtourism.com/en/transport/hanoi-ha-long",
+    ],
+    // taxi Ha Long–Cat Bi 44 min, HPH–DAD 1 h 15–1 h 20; Hanoi bus from 2 h 30, HAN–DAD 1 h 20–1 h 25;
+    // Da Nang airport–Hoi An 28 min by car; plus 2 h 30 for airports. Leaves out the cruise ferry back to shore.
+    checked: "2026-12-24",
   },
   {
     between: ["Barcelona", "Madrid"],

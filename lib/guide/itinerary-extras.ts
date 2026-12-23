@@ -195,6 +195,7 @@ const JP = {
   freepass: { label: "Hakone Navi (Odakyu): Hakone Freepass", url: "https://www.hakonenavi.jp/international/en/discount_passes/free_pass" },
   inari: { label: "japan-guide: Fushimi Inari", url: "https://www.japan-guide.com/e/e3915.html" },
   baggage: { label: "JR Central: oversized baggage", url: "https://global.jr-central.co.jp/en/info/oversized-baggage" },
+  hakoneKansai: { label: "Hakone Navi (Odakyu)", url: "https://www.hakonenavi.jp/international/" },
 } satisfies Record<string, Source>;
 
 const photo = (id: string, raw: string, alt: string, author: string, handle: string, width: number, height: number): StopPhoto => ({
@@ -348,6 +349,7 @@ export const PAGE_OVERRIDES: Record<string, PageOverride> = {
     },
     goodToKnow: [
       { place: "Big suitcases", text: "On the Tokaido, Sanyo and Kyushu Shinkansen, you need to reserve a seat with an oversized baggage area if your bag's length, width and height add up to more than 160 cm.", sources: [JP.baggage] },
+      { place: "Leaving Hakone", text: "For Kyoto and Osaka, go back down to Odawara Station and take the Shinkansen from there.", sources: [JP.hakoneKansai] },
       { place: "Miyajima with a rail pass", text: "The pass covers the JR ferry but not the ¥100 visitor tax, so buy that ticket at the ferry terminal.", sources: [JP.miyajima] },
     ],
     faqs: [
