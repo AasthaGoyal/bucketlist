@@ -37,8 +37,9 @@ export function LoginForm() {
       setBusy(false);
       return setError(friendlyAuthError(error.message));
     }
-    router.push(safeNext(params.get("next")) ?? "/home");
-    router.refresh();
+    // One full page load: the server renders the signed-in page (and the nav in the layout) once.
+    // router.push + router.refresh rendered it twice, a second NZ → Mumbai round trip on every login.
+    window.location.assign(safeNext(params.get("next")) ?? "/home");
   }
 
   return (

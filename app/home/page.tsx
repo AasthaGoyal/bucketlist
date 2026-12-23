@@ -204,11 +204,14 @@ async function countdownFor(
   supabase: Awaited<ReturnType<typeof getUser>>["supabase"],
 ): Promise<CountdownData> {
   const sorted = [...stops].sort((a, b) => a.position - b.position);
-  const { data: bookings } = await supabase.from("bookings").select("type").eq("trip_id", t.id);
-  const has = (type: string) => (bookings ?? []).some((b) => b.type === type);
   const first = sorted[0];
+  // the bookings check and the cover photo don't depend on each other: fetch them together
+  const [{ data: bookings }, live] = await Promise.all([
+    supabase.from("bookings").select("type").eq("trip_id", t.id),
+    first ? photoFor(first.place_name, first.country_name) : Promise.resolve(null),
+  ]);
+  const has = (type: string) => (bookings ?? []).some((b) => b.type === type);
   const guide = COUNTRIES.find((c) => c.name === first?.country_name);
-  const live = first ? await photoFor(first.place_name, first.country_name) : null;
   const img = live?.url ?? (guide ? inspoPhoto(guide.id)?.url ?? null : null);
   const today = new Date();
   const daysAway = t.start_date
