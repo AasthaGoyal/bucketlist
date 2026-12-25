@@ -9,8 +9,9 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   const hasQuery = Object.keys(await searchParams).length > 0;
   return {
-    title: "Plan a trip",
-    description: "Pick countries and places, see the best months and the cost per day, then build a free day-by-day itinerary where every place is open and reviewed this year.",
+    // ranks for "my bucket list" and "bucket list" (weekly report, 24 Dec 2026); " · Bucketlist" comes from the layout
+    title: "Build your bucket list & plan a trip",
+    description: "Build your bucket list: pick countries and places, see the best months and cost per day, then plan a free day-by-day itinerary with every place checked.",
     alternates: { canonical: "/explore" },
     ...(hasQuery ? { robots: { index: false, follow: true } } : {}),
   };

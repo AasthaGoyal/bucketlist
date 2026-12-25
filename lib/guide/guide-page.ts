@@ -17,7 +17,7 @@ export const SITE_URL = "https://www.mybucketlist.travel";
 export const CONTENT_UPDATED = {
   guides: "2026-11-27", // default for every /guides/[country] page and the /guides index
   home: "2026-12-25", // title, description, H1 with "bucket list", popular guides row
-  explore: "2026-11-27",
+  explore: "2026-12-25", // title and description
   legal: "2026-12-08", // /terms and /privacy
   itineraries: "2026-12-25", // /guides/[country]/[n]-day-itinerary (flight time + door to door, airport note on every page; checked travel times 21, 22 and 24 Dec)
   cities: "2026-11-29", // /guides/[country]/[city]
