@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { HeroPhoto } from "@/components/HeroPhoto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { postPath, postsForCountry } from "@/lib/blog";
 import { Suspense } from "react";
 import type { Country, Highlight } from "@/lib/guide/destinations";
 import { flag } from "@/lib/guide/search";
@@ -455,6 +456,14 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
               📖 {c.name} travel guide
             </Link>
           </li>
+          {/* the country's articles: blog posts otherwise had only two links in (weekly report, 24 Dec 2026) */}
+          {postsForCountry(c.id).map((p) => (
+            <li key={p.slug}>
+              <Link href={postPath(p.slug)} className="inline-flex rounded-full bg-surface px-4 py-2 text-sm font-semibold ring-1 ring-line hover:bg-surface-2">
+                ✍️ {p.title}
+              </Link>
+            </li>
+          ))}
         </ul>
       </section>
     </article>

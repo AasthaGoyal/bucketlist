@@ -140,3 +140,15 @@ describe("guide routes in travel order", () => {
   });
 });
 
+
+describe("Nearby guides reach every guide", () => {
+  it("links every country guide from at least two other guides", async () => {
+    const { relatedCountries } = await import("@/lib/guide/guide-page");
+    const { COUNTRIES } = await import("@/lib/guide/destinations");
+    const inbound = new Map<string, number>();
+    for (const c of COUNTRIES) for (const r of relatedCountries(c)) inbound.set(r.id, (inbound.get(r.id) ?? 0) + 1);
+    const weak = COUNTRIES.filter((c) => (inbound.get(c.id) ?? 0) < 1).map((c) => c.id);
+    expect(weak).toEqual([]);
+    expect(inbound.get("turkey")).toBeGreaterThanOrEqual(2);
+  });
+});

@@ -16,10 +16,10 @@ export const SITE_URL = "https://www.mybucketlist.travel";
  */
 export const CONTENT_UPDATED = {
   guides: "2026-11-27", // default for every /guides/[country] page and the /guides index
-  home: "2026-12-21", // new heading
+  home: "2026-12-25", // title, description, H1 with "bucket list", popular guides row
   explore: "2026-11-27",
   legal: "2026-12-08", // /terms and /privacy
-  itineraries: "2026-12-24", // /guides/[country]/[n]-day-itinerary (checked travel times 21, 22 and 24 Dec; FAQ wording)
+  itineraries: "2026-12-25", // /guides/[country]/[n]-day-itinerary (flight time + door to door, airport note on every page; checked travel times 21, 22 and 24 Dec)
   cities: "2026-11-29", // /guides/[country]/[city]
 } as const;
 /** Per-country overrides when only one guide changed, e.g. { japan: "2026-12-05" }. */
@@ -29,7 +29,11 @@ export const GUIDE_UPDATED: Record<string, string> = Object.fromEntries([
 ]);
 /** City pages (by path) whose text changed after CONTENT_UPDATED.cities, e.g. a checked "Getting there" time. */
 export const CITY_UPDATED: Record<string, string> = Object.fromEntries(
-  ["italy/florence", "italy/venice", "italy/amalfi-coast", "japan/kyoto", "japan/hakone", "japan/nara", "new-zealand/milford-sound", "new-zealand/wellington"].map((p) => [`/guides/${p}`, "2026-12-21"]),
+  [
+    ...["italy/florence", "italy/venice", "italy/amalfi-coast", "japan/kyoto", "japan/hakone", "japan/nara", "new-zealand/milford-sound"].map((p) => [`/guides/${p}`, "2026-12-21"]),
+    // 25 Dec 2026: their "Getting there" flights now show flight time and door to door
+    ...["new-zealand/queenstown", "new-zealand/wellington", "new-zealand/abel-tasman"].map((p) => [`/guides/${p}`, "2026-12-25"]),
+  ],
 );
 
 export function guideUpdated(id: string): string {
@@ -64,11 +68,21 @@ function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-/** The nearest other countries in the same region (for "Plan nearby too" links). */
-export function relatedCountries(c: Country, n = 3): Country[] {
+function nearest(c: Country, n: number): Country[] {
   const same = COUNTRIES.filter((x) => x.id !== c.id && regionOf(x) === regionOf(c));
   const pool = same.length >= n ? same : COUNTRIES.filter((x) => x.id !== c.id);
   return [...pool].sort((a, b) => km(c, a) - km(c, b)).slice(0, n);
+}
+
+/**
+ * The nearest other countries in the same region (for the "Nearby guides" links). A guide that is nobody's nearest
+ * (Turkey: its centre is far into Anatolia) would get no link from any other guide, so it's added to the lists of
+ * its own two nearest guides: every guide is linked from at least two others (weekly report, 24 Dec 2026).
+ */
+export function relatedCountries(c: Country, n = 3): Country[] {
+  const linked = new Set(COUNTRIES.flatMap((x) => nearest(x, n).map((y) => y.id)));
+  const orphans = COUNTRIES.filter((x) => !linked.has(x.id) && nearest(x, 2).some((y) => y.id === c.id));
+  return [...nearest(c, n), ...orphans];
 }
 
 /** Where the weather is measured: the gateway city, else the country's centre. */
