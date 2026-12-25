@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Caveat, Fraunces, Geist } from "next/font/google";
 import "./globals.css";
-import { Nav } from "@/components/Nav";
+import { SessionChrome } from "@/components/SessionChrome";
 import { Footer } from "@/components/Footer";
-import { FeedbackButton } from "@/components/FeedbackButton";
 import { ClickBeacon } from "@/components/analytics/ClickBeacon";
 import { Clarity } from "@/components/analytics/Clarity";
 import { clarityId } from "@/lib/clarity";
@@ -11,7 +10,7 @@ import { NativeShell } from "@/components/native/NativeShell";
 import { VercelAnalytics } from "@/components/analytics/VercelAnalytics";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import { gaBootstrap, gaMeasurementId } from "@/lib/analytics";
-import { getUser } from "@/lib/supabase/server";
+import { SIGNED_IN_SCRIPT } from "@/lib/session-signal";
 import { preconnect } from "react-dom";
 import { getPosts } from "@/lib/blog";
 
@@ -33,34 +32,25 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   // hero photos come from Unsplash: open the connection while the HTML is still arriving
   preconnect("https://images.unsplash.com");
   const gaId = gaMeasurementId();
   const blogLive = getPosts().length > 0;
-  const { supabase, user } = await getUser();
-  let profile: { name: string | null } | null = null;
-  if (user) {
-    ({ data: profile } = await supabase.from("profiles").select("name").eq("user_id", user.id).maybeSingle());
-    if (!profile) {
-      // Self-heal: a signed-in user must always have a profile row (e.g. if rows were deleted by hand).
-      const meta = user.user_metadata ?? {};
-      const name = (meta.name as string | undefined) || user.email?.split("@")[0] || null;
-      await supabase
-        .from("profiles")
-        .upsert({ user_id: user.id, name, home_country: (meta.home_country as string | undefined) ?? null }, { onConflict: "user_id", ignoreDuplicates: true });
-      profile = { name };
-    }
-  }
+  // No sign-in check here: it would make every page per-visitor and uncacheable. The nav is switched on in the
+  // browser instead (SIGNED_IN_SCRIPT + SessionChrome); private pages check the user themselves.
   return (
     // suppressHydrationWarning: browser extensions often add attributes/styles to <html>/<body>
     // (e.g. style="isolation:isolate"), which React would otherwise flag as a mismatch.
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* before the first paint: shows the nav for signed-in visitors with no flash (lib/session-signal.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_SCRIPT }} />
+      </head>
       <body className={`${display.variable} ${body.variable} ${hand.variable} antialiased min-h-dvh`} suppressHydrationWarning>
-        {user && <Nav name={profile?.name ?? null} email={user.email ?? null} blog={blogLive} />}
+        <SessionChrome blog={blogLive} />
         <main className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 sm:px-6">{children}</main>
-        <Footer signedIn={!!user} blog={blogLive} />
-        <FeedbackButton signedIn={!!user} />
+        <Footer blog={blogLive} />
         <ClickBeacon />
         <Clarity id={clarityId()} />
         <VercelAnalytics />

@@ -25,6 +25,13 @@ import { cityPath, hasCityPages } from "@/lib/guide/cities";
 import { areaOf, enabledPartnerIds, pickPartner, pickPartners, welcomePickup } from "@/lib/affiliates";
 import { AffiliateDisclosure, AffiliateLink } from "@/components/affiliate/AffiliateLink";
 
+// Cached at Vercel's edge: built on the first visit after a deploy, then refreshed at most once a day. None are built
+// during the deploy itself, so it doesn't call the photo, weather and tour APIs for every page at once.
+export const revalidate = 86400;
+export function generateStaticParams() {
+  return [];
+}
+
 // Rendered per request (the site layout reads the sign-in cookie, so this page can't be statically cached).
 // It stays fast: the weather is cached for 30 days per country in guideClimate().
 

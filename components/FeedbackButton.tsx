@@ -50,9 +50,10 @@ export function FeedbackButton({ signedIn }: { signedIn: boolean }) {
 
   // Explore has its own trip bar pinned to the bottom: sit above it there.
   const onExplore = path?.startsWith("/explore");
+  // signed-in: CSS, not `signedIn`, so the cached page HTML already has the right spot before React loads
   const bottom = onExplore
-    ? signedIn ? "bottom-44 md:bottom-48" : "bottom-28 md:bottom-48"
-    : signedIn ? "bottom-20 md:bottom-6" : "bottom-4 sm:bottom-6";
+    ? "bottom-28 signed-in:bottom-44 md:bottom-48 signed-in:md:bottom-48"
+    : "bottom-4 sm:bottom-6 signed-in:bottom-20 signed-in:sm:bottom-20 signed-in:md:bottom-6";
 
   return (
     <div className={`fixed right-4 z-50 mb-[env(safe-area-inset-bottom,0px)] flex flex-col items-end gap-2 print:hidden sm:right-6 ${bottom}`}>

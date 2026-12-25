@@ -34,6 +34,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     supabase.from("bucket_list_items").select("country_code, country_name, status, place_name").eq("user_id", uid),
     supabase.from("itinerary_items").select("trip_id, place_id"),
   ]);
+  if (!profile) {
+    // Self-heal: a signed-in user must always have a profile row (e.g. if rows were deleted by hand). This used to
+    // run in the root layout on every page; /home is where every sign-in lands.
+    const meta = user!.user_metadata ?? {};
+    const name = (meta.name as string | undefined) || user!.email?.split("@")[0] || null;
+    await supabase
+      .from("profiles")
+      .upsert({ user_id: uid, name, home_country: (meta.home_country as string | undefined) ?? null }, { onConflict: "user_id", ignoreDuplicates: true });
+  }
   const prefs = { traveler_types: (profile?.traveler_types as string[] | null) ?? [], budget_style: (profile?.budget_style as string | null) ?? "mid" };
   const trips = (tripData ?? []) as TripRow[];
   const stopsByTrip = group((stopData ?? []) as StopLite[]);

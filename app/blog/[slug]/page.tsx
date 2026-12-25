@@ -7,11 +7,20 @@ import { HeroPhoto } from "@/components/HeroPhoto";
 import { PostBody } from "@/components/blog/mdx";
 import { BookingLinks, DisclosureLine, PlanTripBox, bookingOffers } from "@/components/blog/BlogParts";
 
+// Cached at Vercel's edge: built on the first visit after a deploy, then refreshed at most once a day. None are built
+// during the deploy itself, so it doesn't call the photo, weather and tour APIs for every page at once.
+export const revalidate = 86400;
+export function generateStaticParams() {
+  return [];
+}
+
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string }> };
 
 async function load({ params, searchParams }: Props): Promise<Post | null> {
-  const [{ slug }, { preview }] = await Promise.all([params, searchParams]);
-  return getPost(slug, { preview: preview === "1" });
+  const { slug } = await params;
+  // Drafts preview in development only. Not reading searchParams in production keeps posts cacheable.
+  const preview = process.env.NODE_ENV !== "production" && (await searchParams).preview === "1";
+  return getPost(slug, { preview });
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

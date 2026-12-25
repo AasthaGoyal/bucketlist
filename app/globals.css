@@ -1,6 +1,8 @@
 @import "tailwindcss";
 /* Always bright: Tailwind's dark: classes only apply under a .dark class, which we never set. */
 @custom-variant dark (&:where(.dark, .dark *));
+/* signed-in: the head script in app/layout.tsx sets <html data-signed-in> before the first paint (lib/session-signal.ts) */
+@custom-variant signed-in (&:where([data-signed-in], [data-signed-in] *));
 
 /*
  * Bucketlist "Bright sky" tokens: colours from the logo. ALWAYS LIGHT (no dark theme, by design).

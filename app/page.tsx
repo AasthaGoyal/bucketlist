@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { getUser } from "@/lib/supabase/server";
 import { COUNTRIES } from "@/lib/guide/destinations";
 import { INSPO, inspoPhoto, inspoSrcSet, quoteFor } from "@/lib/inspiration";
 import { bestLabel } from "@/lib/climate";
@@ -47,9 +45,8 @@ const SITE_JSON_LD = [
   },
 ];
 
-export default async function Landing() {
-  const { user } = await getUser();
-  if (user) redirect("/home");
+export default function Landing() {
+  // signed-in visitors are sent to /home by the middleware (lib/route-access.ts), so this page is the same for everyone
 
   const slides: Slide[] = SLIDES.map((id, k) => {
     const c = COUNTRIES.find((x) => x.id === id)!;

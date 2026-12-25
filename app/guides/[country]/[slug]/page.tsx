@@ -29,6 +29,13 @@ import { CityDayPlanPage } from "./CityDayPlanPage";
 import { VideoSection } from "@/components/guide/VideoSection";
 import { videoForPage } from "@/lib/guide/videos";
 
+// Cached at Vercel's edge: built on the first visit after a deploy, then refreshed at most once a day. None are built
+// during the deploy itself, so it doesn't call the photo, weather and tour APIs for every page at once.
+export const revalidate = 86400;
+export function generateStaticParams() {
+  return [];
+}
+
 // Rendered per request like the country guides (the layout reads the sign-in cookie); weather, photos and tours are cached.
 
 type Props = { params: Promise<{ country: string; slug: string }> };

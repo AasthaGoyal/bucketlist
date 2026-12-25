@@ -5,7 +5,7 @@
  */
 export const PRIVATE_SECTIONS = ["/home", "/trips", "/map", "/account", "/onboarding", "/admin"];
 
-/** Pages a signed-in user has no reason to see. */
+/** Pages a signed-in user has no reason to see (the middleware sends them to /home). The landing page "/" too. */
 export const SIGNED_OUT_ONLY = ["/login", "/signup", "/verify"];
 
 function inSection(path: string, section: string) {
@@ -17,5 +17,6 @@ export function needsSignIn(path: string): boolean {
 }
 
 export function isSignedOutOnly(path: string): boolean {
-  return SIGNED_OUT_ONLY.some((s) => inSection(path, s));
+  // "/" exactly: checked here rather than in the page, so the landing page can be cached for everyone
+  return path === "/" || SIGNED_OUT_ONLY.some((s) => inSection(path, s));
 }

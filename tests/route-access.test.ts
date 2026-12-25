@@ -20,4 +20,8 @@ describe("isSignedOutOnly", () => {
     expect(isSignedOutOnly("/loginx")).toBe(false);
     expect(isSignedOutOnly("/forgot")).toBe(false);
   });
+  it("sends signed-in visitors from the landing page only, not every page", () => {
+    expect(isSignedOutOnly("/")).toBe(true);
+    for (const p of ["/guides", "/guides/japan", "/blog", "/explore", "/privacy"]) expect(isSignedOutOnly(p)).toBe(false);
+  });
 });

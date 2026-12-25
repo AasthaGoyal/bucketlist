@@ -84,7 +84,7 @@ export function Nav({ name, email, blog = false }: { name: string | null; email:
               aria-expanded={open}
               title={email ?? "Account"}
             >
-              {initials(name, email)}
+              {name || email ? initials(name, email) : null /* filled in once the session is read */}
             </button>
             {open && (
               <div className="absolute right-0 top-11 w-60 overflow-hidden rounded-2xl border border-line bg-surface shadow-lg">
