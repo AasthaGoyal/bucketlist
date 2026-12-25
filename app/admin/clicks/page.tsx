@@ -4,6 +4,8 @@ import { getUser } from "@/lib/supabase/server";
 import { PARTNERS, enabledPartnerIds } from "@/lib/affiliates";
 import { maxDailyPlacesCalls } from "@/lib/usage";
 import { CLICKS_LIVE_FROM } from "@/lib/click-log";
+import { CALL_LABELS, geminiCallStats, seconds } from "@/lib/ai/call-stats";
+import { GEMINI_BUDGET_MS, QUERIES_LIMIT_MS } from "@/lib/ai/gemini";
 
 export const metadata: Metadata = { title: "Clicks & usage", robots: { index: false, follow: false } };
 
@@ -26,6 +28,8 @@ export default async function ClicksPage() {
   const { data: usage } = await supabase.rpc("usage_report");
   const places = ((usage ?? []) as { day: string; kind: string; calls: number }[]).filter((u) => u.kind === "places");
   const cap = maxDailyPlacesCalls();
+  // Gemini calls per NZ day (migration 015); null if that migration isn't run yet
+  const gemini = await geminiCallStats(supabase);
 
   const byPartner = new Map<string, { d7: number; d30: number }>();
   for (const r of rows) {
@@ -60,6 +64,37 @@ export default async function ClicksPage() {
             {places.length === 0 && <tr><td colSpan={2} className="py-3 text-muted">No live searches counted yet.</td></tr>}
           </tbody>
         </table>
+      </section>
+
+      <section className="card overflow-x-auto p-5">
+        <h2 className="font-display text-2xl font-semibold text-brand">✨ Gemini calls</h2>
+        <p className="mt-1 text-sm text-muted">
+          Last 14 days, NZ time. Building a plan has two steps. Step 1 may take up to {seconds(QUERIES_LIMIT_MS)}, and both steps together get {seconds(GEMINI_BUDGET_MS)}; after that the plan is built without Gemini. &ldquo;Typical&rdquo; is the middle call; 9 in 10 calls were faster than &ldquo;slow&rdquo;.
+        </p>
+        {gemini === null ? (
+          <p className="mt-3 text-sm text-muted">The Gemini stats aren&apos;t available. Run migration 015 in the Supabase SQL editor, then reload.</p>
+        ) : (
+          <table className="mt-3 w-full text-sm">
+            <thead className="text-left text-muted">
+              <tr><th className="py-1">Day</th><th>Call</th><th className="text-right">Calls</th><th className="text-right">OK</th><th className="text-right">Timeouts</th><th className="text-right">Errors</th><th className="text-right">Typical</th><th className="text-right">Slow</th></tr>
+            </thead>
+            <tbody>
+              {gemini.map((g) => (
+                <tr key={g.day + g.label} className="border-t border-line">
+                  <td className="py-1.5">{g.day}</td>
+                  <td>{CALL_LABELS[g.label] ?? g.label}</td>
+                  <td className="text-right">{g.calls}</td>
+                  <td className="text-right">{g.ok}</td>
+                  <td className={g.timeouts ? "text-right font-semibold text-pin-ink" : "text-right"}>{g.timeouts}</td>
+                  <td className={g.errors ? "text-right font-semibold text-pin-ink" : "text-right"}>{g.errors}</td>
+                  <td className="text-right">{seconds(g.median_ms)}</td>
+                  <td className="text-right">{seconds(g.p90_ms)}</td>
+                </tr>
+              ))}
+              {gemini.length === 0 && <tr><td colSpan={8} className="py-3 text-muted">No Gemini calls in the last 14 days.</td></tr>}
+            </tbody>
+          </table>
+        )}
       </section>
 
       <p className="rounded-xl bg-sun-tint px-4 py-3 text-sm">
