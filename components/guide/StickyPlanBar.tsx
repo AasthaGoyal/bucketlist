@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 
 /**
  * Phones only: a slim "Plan this trip" bar once the hero's button (id `watch`) has scrolled out of view.
- * It sits bottom-left, beside the Feedback button (which takes the bottom-right corner), and moves up
- * above the signed-in tab bar the same way the Feedback button does.
+ * It sits bottom-left, beside the round Feedback button (bottom-right corner, so `right-20` leaves it room), and
+ * above the signed-in tab bar (--dock in globals.css), the same as the Feedback button.
  */
 export function StickyPlanBar({ href, watch }: { href: string; watch: string }) {
   const [show, setShow] = useState(false);
@@ -21,7 +21,7 @@ export function StickyPlanBar({ href, watch }: { href: string; watch: string }) 
     <div
       data-sticky-plan
       aria-hidden={!show}
-      className={`fixed bottom-4 left-4 right-36 z-40 mb-[env(safe-area-inset-bottom,0px)] transition duration-200 md:hidden print:hidden [body:has(nav[aria-label=Main])_&]:bottom-20 ${
+      className={`fixed bottom-[calc(var(--dock)+1rem)] left-4 right-20 z-40 mb-0 transition duration-200 md:hidden print:hidden ${
         show ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
       }`}
     >

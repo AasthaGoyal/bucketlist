@@ -735,7 +735,7 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
       <AnimatePresence>
         {undo && !toast && (
           <motion.div
-            className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full bg-ink py-2 pl-5 pr-2 text-sm font-medium text-bg shadow-lg"
+            className="fixed bottom-[calc(var(--dock)+1rem)] left-1/2 md:bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] z-50 flex -translate-x-1/2 items-center gap-3 rounded-full bg-ink py-2 pl-5 pr-2 text-sm font-medium text-bg shadow-lg"
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
           >
             <span className="max-w-[60vw] truncate">{undo.label}</span>
@@ -753,7 +753,7 @@ export function TripView({ trip: initialTrip, initialItems, initialBookings, sto
         )}
         {toast && (
           <motion.div
-            className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-bg shadow-lg"
+            className="fixed bottom-[calc(var(--dock)+1rem)] left-1/2 md:bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] z-50 -translate-x-1/2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-bg shadow-lg"
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
           >
             {toast}

@@ -5,6 +5,29 @@
 @custom-variant signed-in (&:where([data-signed-in], [data-signed-in] *));
 
 /*
+ * Bottom-of-screen space on phones (below md), one source for everything pinned to the bottom (weekly report,
+ * 24 Dec 2026: the tab bar wrapped to two rows and the Feedback button and "Plan this trip" bar covered it):
+ *  --tabbar-h    height of the signed-in tab bar (0 when there isn't one); bars and buttons sit above it
+ *  --dock        where floating things (Feedback, "Plan this trip", cookie banner) start: the tab bar's top, else
+ *                the phone's safe area (home indicator). Includes the safe area, so they need no margin of their own.
+ *  --float-room  room for the floating Feedback button / "Plan this trip" bar, so the page's last lines stay visible
+ */
+:root {
+  --tabbar-h: 0px;
+  --dock: env(safe-area-inset-bottom, 0px);
+  --float-room: 0px;
+}
+@media (width < 48rem) {
+  :root {
+    --float-room: 4.5rem;
+  }
+  :root[data-signed-in] {
+    --tabbar-h: calc(4rem + 1px + env(safe-area-inset-bottom, 0px)); /* h-16 row + its 1px top border */
+    --dock: var(--tabbar-h);
+  }
+}
+
+/*
  * Bucketlist "Bright sky" tokens: colours from the logo. ALWAYS LIGHT (no dark theme, by design).
  * Navy = brand & text links · sunshine = the ONE main action per screen · leaf/pin = meaning
  * (visited / warnings) · sky & sunset = decoration (hero gradients, postcards, stamps).

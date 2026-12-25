@@ -56,8 +56,7 @@ export function ConsentBanner() {
     <div
       role="dialog"
       aria-label="Cookie choice"
-      className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-xl rounded-2xl border border-line bg-surface p-4 shadow-xl print:hidden signed-in:bottom-20 md:bottom-4 signed-in:md:bottom-4"
-      style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
+      className="fixed inset-x-3 bottom-[calc(var(--dock)+0.75rem)] z-[60] mx-auto max-w-xl rounded-2xl border border-line bg-surface p-4 shadow-xl print:hidden md:bottom-4"
     >
       <p className="text-sm">
         🍪 We&apos;d like to use cookies for Google Analytics and Microsoft Clarity, to see which pages help people plan

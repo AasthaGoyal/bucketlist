@@ -102,13 +102,14 @@ export function Nav({ name, email, blog = false }: { name: string | null; email:
         </div>
       </header>
 
-      {/* sections: bottom tab bar on phones */}
+      {/* sections: bottom tab bar on phones: one row, 4rem tall (= --tabbar-h in globals.css, which everything pinned
+          to the bottom sits above) */}
       <nav
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur md:hidden print:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
-        <div className="mx-auto grid max-w-md grid-cols-4">
+        <div className={clsx("mx-auto grid h-16 max-w-md", links.length > 4 ? "grid-cols-5" : "grid-cols-4")}>
           {links.map((l) => {
             const on = isActive(l.match);
             return (
@@ -116,9 +117,9 @@ export function Nav({ name, email, blog = false }: { name: string | null; email:
                 key={l.href}
                 href={l.href}
                 aria-current={on ? "page" : undefined}
-                className={clsx("flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold", on ? "text-brand" : "text-muted")}
+                className={clsx("flex min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", on ? "text-brand" : "text-muted")}
               >
-                <span className={clsx("grid h-7 w-12 place-items-center rounded-full text-base transition", on && "bg-brand/10")}>{l.emoji}</span>
+                <span className={clsx("grid h-7 w-11 place-items-center rounded-full text-base transition", on && "bg-brand/10")}>{l.emoji}</span>
                 {l.label}
               </Link>
             );

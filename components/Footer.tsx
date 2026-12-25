@@ -7,9 +7,9 @@ import { YOUTUBE_CHANNEL } from "@/lib/guide/videos";
 const SOCIALS = [{ name: "YouTube", href: YOUTUBE_CHANNEL.url, label: `${YOUTUBE_CHANNEL.name} on YouTube` }];
 
 export function Footer({ blog = false }: { blog?: boolean }) {
-  // signed-in: room for the phone tab bar (see lib/session-signal.ts)
+  // phones: room for the tab bar and the floating Feedback button / plan bar, so the last links aren't hidden (globals.css)
   return (
-    <footer className="border-t border-line bg-surface print:hidden signed-in:pb-24 signed-in:md:pb-0">
+    <footer className="border-t border-line bg-surface pb-[calc(var(--tabbar-h)+var(--float-room))] print:hidden md:pb-0">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-muted sm:flex-row sm:px-6">
         <Logo size="sm" />
         <p className="text-center">Dream it, plan it, go. Every place checked against this year&apos;s reviews.</p>
