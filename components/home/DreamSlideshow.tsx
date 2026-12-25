@@ -36,7 +36,8 @@ export function DreamSlideshow({ slides, onList = [], signedIn = true }: { slide
   // The next photo waits until the page has finished loading, so it never slows the first one.
   // Signed out (the landing page) the slideshow is below the first screen, so no photo downloads and it doesn't
   // rotate until it's near the screen: the first photo used to compete with the hero logo, the page's LCP
-  // (Lighthouse mobile, weekly report 24 Dec 2026). Signed in it's the top of /home, so it starts at once.
+  // (Lighthouse mobile, weekly report 24 Dec 2026), and not before the page's load event. Signed in it's the
+  // top of /home, so it starts at once.
   const boxRef = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(signedIn);
   useEffect(() => {
@@ -54,10 +55,12 @@ export function DreamSlideshow({ slides, onList = [], signedIn = true }: { slide
     return () => window.removeEventListener("load", on);
   }, []);
   useEffect(() => {
-    if (!near) return;
+    // signed out: also wait for the page's load event, so on tall phones (slideshow inside the 400px margin)
+    // its photos still never compete with the logo
+    if (!near || (!signedIn && !loaded)) return;
     const want = loaded ? [i, (i + 1) % n] : [i];
     setReady((r) => (want.every((k) => r.has(k)) ? r : new Set([...r, ...want])));
-  }, [i, n, loaded, near]);
+  }, [i, n, loaded, near, signedIn]);
 
   const go = useCallback((d: number) => setI((x) => (x + d + n) % n), [n]);
 
