@@ -1,20 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { isSignedOutOnly, isStaticPublic, needsSignIn } from "@/lib/route-access";
-import { hasAuthCookie } from "@/lib/session-signal";
+import { isSignedOutOnly, needsSignIn } from "@/lib/route-access";
 import { SOURCE_COOKIE, detectSource } from "@/lib/traffic-source";
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  // Cached public pages: no sign-in check (each one is a round trip to Supabase for signed-in visitors)
-  if (isStaticPublic(path)) return withSource(request, NextResponse.next({ request }));
-  // Landing page: the session cookie is enough to send someone to /home, which checks the session properly
-  if (path === "/") {
-    if (hasAuthCookie(request.headers.get("cookie") ?? "")) return withSource(request, redirectTo(request, "/home"));
-    return withSource(request, NextResponse.next({ request }));
-  }
-
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -62,6 +53,13 @@ function withSource(request: NextRequest, response: NextResponse) {
   return response;
 }
 
+/**
+ * Not run for files, the landing page "/" or the cached public pages (lib/route-access.ts STATIC_PUBLIC; the test
+ * checks the two lists agree). Just running the middleware cost about 170 ms per page; those pages don't need it:
+ * the landing redirect for signed-in visitors is in the <head> script, the YouTube cookie in TrafficSourceCookie.
+ */
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|vendor/|favicon.ico|.*\\.(?:svg|png|jpg|json|mjs)$).*)"],
+  matcher: [
+    "/((?!$|_next/static|_next/image|vendor/|favicon.ico|(?:guides|blog|videos|privacy|terms|disclosure)(?:/|$)|robots\\.txt$|sitemap\\.xml$|opengraph-image|.*\\.(?:svg|png|jpg|json|mjs)$).*)",
+  ],
 };

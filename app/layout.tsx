@@ -4,6 +4,7 @@ import "./globals.css";
 import { SessionChrome } from "@/components/SessionChrome";
 import { Footer } from "@/components/Footer";
 import { ClickBeacon } from "@/components/analytics/ClickBeacon";
+import { TrafficSourceCookie } from "@/components/analytics/TrafficSourceCookie";
 import { Clarity } from "@/components/analytics/Clarity";
 import { clarityId } from "@/lib/clarity";
 import { NativeShell } from "@/components/native/NativeShell";
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 sm:px-6">{children}</main>
         <Footer blog={blogLive} />
         <ClickBeacon />
+        <TrafficSourceCookie />
         <Clarity id={clarityId()} />
         <VercelAnalytics />
         {gaId && (

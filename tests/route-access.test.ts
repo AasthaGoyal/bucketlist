@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isSignedOutOnly, isStaticPublic, needsSignIn } from "@/lib/route-access";
+import { STATIC_PUBLIC, isSignedOutOnly, isStaticPublic, needsSignIn } from "@/lib/route-access";
+import { config } from "@/middleware";
 
 describe("needsSignIn", () => {
   it("protects the private sections and their sub-pages", () => {
@@ -20,17 +21,21 @@ describe("isSignedOutOnly", () => {
     expect(isSignedOutOnly("/loginx")).toBe(false);
     expect(isSignedOutOnly("/forgot")).toBe(false);
   });
-  it("sends signed-in visitors from the landing page only, not every page", () => {
-    expect(isSignedOutOnly("/")).toBe(true);
-    for (const p of ["/guides", "/guides/japan", "/blog", "/explore", "/privacy"]) expect(isSignedOutOnly(p)).toBe(false);
-  });
 });
 
-describe("isStaticPublic", () => {
-  it("skips the sign-in check on cached public pages", () => {
+describe("isStaticPublic and the middleware matcher", () => {
+  // Next compiles each matcher as a regular expression over the whole path
+  const runsMiddleware = (path: string) => config.matcher.some((m) => new RegExp(`^${m}$`).test(path));
+
+  it("lists the cached public pages", () => {
     for (const p of ["/guides", "/guides/japan", "/guides/japan/14-day-itinerary", "/blog", "/blog/some-post", "/privacy", "/robots.txt", "/sitemap.xml"]) expect(isStaticPublic(p)).toBe(true);
-  });
-  it("keeps it on private pages, sign-in pages, API calls and pages that read the user", () => {
     for (const p of ["/", "/home", "/trips/abc", "/login", "/api/click", "/explore", "/share/xyz", "/guidesx", "/admin/clicks"]) expect(isStaticPublic(p)).toBe(false);
+  });
+  it("skips the middleware on exactly those pages, the landing page and files", () => {
+    const skipped = ["/", ...STATIC_PUBLIC, "/guides/japan", "/guides/japan/14-day-itinerary", "/blog/page/2", "/blog/rss.xml", "/icon.png", "/_next/static/x.js"];
+    for (const p of skipped) expect(runsMiddleware(p), p).toBe(false);
+  });
+  it("still runs it where the session matters", () => {
+    for (const p of ["/home", "/trips", "/trips/abc/review", "/map", "/account", "/onboarding", "/admin/clicks", "/login", "/signup", "/verify", "/explore", "/share/xyz", "/api/click", "/auth/callback", "/guidesx", "/blogroll"]) expect(runsMiddleware(p), p).toBe(true);
   });
 });

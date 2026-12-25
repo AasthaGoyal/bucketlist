@@ -13,14 +13,21 @@ describe("signed-in cookie check", () => {
     expect(hasAuthCookie("sb-abcd1234-auth-token=; _ga=1")).toBe(false);
     expect(hasAuthCookie("xsb-abcd1234-auth-token=abc")).toBe(false);
   });
+  const run = (cookie: string, pathname = "/guides/japan") => {
+    const attrs: Record<string, string> = {};
+    const went: string[] = [];
+    const document = { cookie, documentElement: { setAttribute: (k: string, v: string) => (attrs[k] = v) } };
+    const location = { pathname, replace: (to: string) => went.push(to) };
+    new Function("document", "location", SIGNED_IN_SCRIPT)(document, location);
+    return { marked: "data-signed-in" in attrs, went };
+  };
   it("the <head> script marks the page only when that cookie is there", () => {
-    const run = (cookie: string) => {
-      const attrs: Record<string, string> = {};
-      const document = { cookie, documentElement: { setAttribute: (k: string, v: string) => (attrs[k] = v) } };
-      new Function("document", SIGNED_IN_SCRIPT)(document);
-      return "data-signed-in" in attrs;
-    };
-    expect(run("sb-abcd1234-auth-token=base64-eyJ")).toBe(true);
-    expect(run("_ga=GA1.1")).toBe(false);
+    expect(run("sb-abcd1234-auth-token=base64-eyJ")).toEqual({ marked: true, went: [] });
+    expect(run("_ga=GA1.1")).toEqual({ marked: false, went: [] });
+  });
+  it("sends signed-in visitors from the landing page to /home, and nobody else", () => {
+    expect(run("sb-abcd1234-auth-token=base64-eyJ", "/").went).toEqual(["/home"]);
+    expect(run("_ga=GA1.1", "/").went).toEqual([]);
+    expect(run("sb-abcd1234-auth-token=base64-eyJ", "/guides").went).toEqual([]);
   });
 });

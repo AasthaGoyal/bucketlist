@@ -1,6 +1,7 @@
 /**
  * Where a visit came from, kept for the browser session, so plan_started / itinerary_generated events and partner
- * clicks can say "this visitor came from YouTube". The middleware sets a session cookie (gone when the browser
+ * clicks can say "this visitor came from YouTube". The middleware (private pages) and TrafficSourceCookie (every
+ * page, in the browser) set a session cookie (gone when the browser
  * closes) on the first page view from YouTube; it holds only the word "youtube", nothing about the person.
  */
 
