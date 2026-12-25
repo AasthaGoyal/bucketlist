@@ -25,9 +25,12 @@ const PILLARS = [
   { id: "japan", caption: "From dream to plan 🗺️", text: "Pin your bucket list, see the best and best-value months, then turn it into a day-by-day trip." },
 ];
 
-const TITLE = "Bucketlist: free trip planner with day-by-day itineraries";
+// 25 Dec 2026: brand and "bucket list" back in front (rankings for "bucket list travel" fell after the 20 Dec change)
+const TITLE = "Bucketlist – bucket list travel planner & free itineraries";
 const DESCRIPTION =
-  "Free trip planner: see the best time to visit, cost per day and how many days you need, then get a day-by-day itinerary of open, 4★+ places reviewed this year.";
+  "Plan your bucket list trips with free day-by-day itineraries. See the best time to go and cost per day, then get a plan built around your budget.";
+/** A next click straight from the hero: four popular guides, plain links (weekly report, 24 Dec 2026). */
+const POPULAR_GUIDES = ["japan", "vietnam", "italy", "new-zealand"];
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -66,23 +69,46 @@ export default function Landing() {
           European visitors (lib/consent.ts). */}
       <ConsentedScript src={TRAVELPAYOUTS_SRC} attrs={TRAVELPAYOUTS_ATTRS} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSON_LD) }} />
-      <SkyHero className="pb-14 pt-10 sm:pb-20 sm:pt-14">
+      <SkyHero className="pb-14 pt-6 sm:pb-20 sm:pt-14">
         <div className="grid items-center gap-8 md:grid-cols-[1.15fr_1fr]">
           <div className="text-center md:text-left">
             <p className="font-display text-3xl font-semibold leading-tight tracking-tight text-brand sm:text-4xl">
               Dream it. Plan it.{" "}
               <span className="font-[family-name:var(--font-hand)] text-4xl text-white [-webkit-text-stroke:1.5px_var(--brand)] [paint-order:stroke_fill] sm:text-5xl">Go!</span>
             </p>
-            <h1 className="mt-3 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-brand sm:text-5xl">
-              Free trip planner: your day-by-day itinerary, built around your budget
+            <h1 className="mt-2 font-display text-[2rem] font-semibold leading-[1.08] tracking-tight text-brand sm:mt-3 sm:text-5xl">
+              Your bucket list, planned: free day-by-day itineraries built around your budget
             </h1>
-            <p className="mx-auto mt-5 max-w-lg text-lg font-medium text-brand md:mx-0">
+            <p className="mx-auto mt-3 max-w-lg text-base font-medium text-brand sm:mt-5 sm:text-lg md:mx-0">
               Bucketlist turns the places you dream about into real trips, with plans built around how you travel and every place checked against this year&apos;s reviews.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
-              <Link href="/explore" className="btn-cta px-8 py-3.5 text-base">Start planning, no sign-up</Link>
-              <Link href="/signup" className="btn border border-brand/20 bg-white/80 px-8 py-3.5 text-base text-brand hover:bg-white">Create free account</Link>
+            <div className="mt-5 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:justify-center sm:gap-3 md:justify-start">
+              <Link href="/explore" className="btn-cta px-8 py-3 text-base sm:py-3.5">Start planning, no sign-up</Link>
+              <Link href="/signup" className="btn border border-brand/20 bg-white/80 px-8 py-3 text-base text-brand hover:bg-white sm:py-3.5">Create free account</Link>
             </div>
+            <nav aria-labelledby="popular-guides" className="mt-5 sm:mt-6">
+              <p id="popular-guides" className="text-sm font-semibold text-brand">Popular travel guides</p>
+              <ul className="mt-2 grid grid-cols-4 gap-2 text-left sm:gap-3">
+                {POPULAR_GUIDES.map((id) => {
+                  const c = COUNTRIES.find((x) => x.id === id)!;
+                  const p = inspoPhoto(id, 500);
+                  return (
+                    <li key={id}>
+                      <a href={`/guides/${id}`} className="group block overflow-hidden rounded-xl bg-white/90 shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md">
+                        {p && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={p.url} srcSet={inspoSrcSet(id, { card: "4:3" })} sizes="(min-width: 768px) 120px, 25vw" alt={INSPO[id] ? `${INSPO[id].spot}, ${c.name}` : c.name} width={480} height={360} className="aspect-[4/3] w-full object-cover" />
+                        )}
+                        <span className="block px-1.5 py-1.5">
+                          <span className="block text-xs font-semibold leading-tight text-ink group-hover:text-brand sm:text-sm">{flag(c.iso2)} {c.name}</span>
+                          <span className="mt-0.5 inline-block whitespace-nowrap rounded-full bg-sun-tint px-1 text-[10px] font-semibold sm:px-1.5 sm:text-[11px]">🗓️ {c.days.ideal} days</span>
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
             <p className="mt-3 text-sm text-brand md:text-left">
               Already have an account? <Link href="/login" className="font-semibold underline underline-offset-2">Log in</Link>
             </p>
