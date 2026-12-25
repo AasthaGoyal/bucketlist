@@ -34,7 +34,18 @@ export function DreamSlideshow({ slides, onList = [], signedIn = true }: { slide
   const n = slides.length;
   // photos that may download: the shown one and the next, plus any already seen (so going back is instant)
   // The next photo waits until the page has finished loading, so it never slows the first one.
-  const [ready, setReady] = useState<Set<number>>(() => new Set([0]));
+  // Signed out (the landing page) the slideshow is below the first screen, so no photo downloads and it doesn't
+  // rotate until it's near the screen: the first photo used to compete with the hero logo, the page's LCP
+  // (Lighthouse mobile, weekly report 24 Dec 2026). Signed in it's the top of /home, so it starts at once.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(signedIn);
+  useEffect(() => {
+    if (near || !boxRef.current) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "400px 0px" });
+    io.observe(boxRef.current);
+    return () => io.disconnect();
+  }, [near]);
+  const [ready, setReady] = useState<Set<number>>(() => new Set(signedIn ? [0] : []));
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     if (document.readyState === "complete") return setLoaded(true);
@@ -43,9 +54,10 @@ export function DreamSlideshow({ slides, onList = [], signedIn = true }: { slide
     return () => window.removeEventListener("load", on);
   }, []);
   useEffect(() => {
+    if (!near) return;
     const want = loaded ? [i, (i + 1) % n] : [i];
     setReady((r) => (want.every((k) => r.has(k)) ? r : new Set([...r, ...want])));
-  }, [i, n, loaded]);
+  }, [i, n, loaded, near]);
 
   const go = useCallback((d: number) => setI((x) => (x + d + n) % n), [n]);
 
@@ -55,10 +67,10 @@ export function DreamSlideshow({ slides, onList = [], signedIn = true }: { slide
   }, []);
 
   useEffect(() => {
-    if (paused || hover || reduced || n < 2) return;
+    if (!near || paused || hover || reduced || n < 2) return;
     const t = setTimeout(() => go(1), INTERVAL);
     return () => clearTimeout(t);
-  }, [i, paused, hover, reduced, n, go]);
+  }, [i, near, paused, hover, reduced, n, go]);
 
   if (!n) return null;
   const s = slides[i];
@@ -67,6 +79,7 @@ export function DreamSlideshow({ slides, onList = [], signedIn = true }: { slide
     <section
       aria-roledescription="carousel"
       aria-label="Places to dream about"
+      ref={boxRef}
       className="relative overflow-hidden rounded-[28px] bg-brand shadow-[0_16px_40px_rgba(11,58,126,0.25)]"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
