@@ -332,7 +332,7 @@ async function ItineraryPage({ c, days }: { c: Country; days: number }) {
         </ol>
         {anyLinks && <AffiliateDisclosure />}
         <p className="text-xs text-muted">
-          Travel times marked &quot;checked&quot; come from the linked timetable or official source; the rest, and most prices, are the planner&apos;s estimates. &quot;From&quot; means the fastest service. Check timetables before you book.{" "}
+          Travel times marked &quot;checked&quot; come from the linked timetable or official source; the rest, and most prices, are the planner&apos;s estimates. &quot;From&quot; means the fastest service. Flights show the time in the air and the time door to door, which adds 2h 30m for getting to the airport, check-in and bags; totals use door to door. Check timetables before you book.{" "}
           {plan.openJaw
             ? `This route starts in ${THE_PLACES.has(plan.openJaw.start) ? `the ${plan.openJaw.start}` : plan.openJaw.start} and ends in ${last && THE_PLACES.has(last) ? `the ${last}` : last}: fly into ${plan.openJaw.flyInto ?? plan.openJaw.start} and home from ${plan.openJaw.flyHomeFrom}, so you never have to travel back up the country.`
             : `Day 1 starts in ${plan.stops[0]?.place.name}, where most travellers arrive.`}

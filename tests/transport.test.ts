@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyLive, chooseDefault, chosenOption, everydayOptions, legBetween, parseSbbDuration, railPassTips, sbbStationName, scenicOptions, type LegPlace } from "@/lib/transport";
+import { AIRPORT_MIN, applyLive, chooseDefault, chosenOption, everydayOptions, legBetween, legTime, parseSbbDuration, railPassTips, sbbStationName, scenicOptions, type LegPlace } from "@/lib/transport";
 
 const P = (name: string, lat: number, lng: number, iso2: string): LegPlace => ({ name, lat, lng, iso2 });
 const lucerne = P("Lucerne", 47.05, 8.309, "CH");
@@ -114,3 +114,26 @@ describe("verified legs and station matching", () => {
   });
 });
 
+
+describe("flight times: in the air and door to door", () => {
+  it("every direct flight's door-to-door time is its flight time plus the airport allowance", async () => {
+    const { KNOWN_LEGS } = await import("@/lib/known-legs");
+    const flights = KNOWN_LEGS.flatMap((l) => l.options).filter((o) => o.airMin !== undefined);
+    expect(flights.length).toBeGreaterThanOrEqual(8);
+    for (const o of flights) expect(o.durationMin, o.title).toBe(o.airMin! + AIRPORT_MIN);
+    // every option titled "Direct flight" says how long the flight itself is
+    for (const o of KNOWN_LEGS.flatMap((l) => l.options).filter((o) => o.title.startsWith("Direct flight"))) expect(o.airMin, o.title).toBeDefined();
+  });
+  it("the New Zealand flights checked on 25 Dec", async () => {
+    const { knownLeg } = await import("@/lib/known-legs");
+    const air = (a: string, b: string) => knownLeg(a, b)!.options.find((o) => o.kind === "flight")!.airMin;
+    expect(air("Auckland", "Queenstown")).toBe(115);
+    expect(air("Wellington", "Queenstown")).toBe(85);
+    expect(air("Rotorua", "Wellington")).toBe(75);
+  });
+  it("shows both numbers for flights, one for everything else", () => {
+    expect(legTime({ durationMin: 265, airMin: 115 })).toBe("1h 55m flight, 4h 25m door to door");
+    expect(legTime({ durationMin: 225, airMin: 75, fromOnly: true })).toBe("from 1h 15m flight, 3h 45m door to door");
+    expect(legTime({ durationMin: 108 })).toBe("1h 48m");
+  });
+});

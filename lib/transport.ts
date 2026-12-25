@@ -17,7 +17,10 @@ export type LegOption = {
   kind: LegKind;
   emoji: string;
   title: string; // "Luzern–Interlaken Express" / "Train"
+  /** Door to door; used in every total. For flights it includes AIRPORT_MIN. */
   durationMin: number;
+  /** Flights: time in the air, shown next to the door-to-door time so "Direct flight · 4 h 25" isn't read as flying time. */
+  airMin?: number;
   costUsd: [number, number];
   changes: number | null;
   live: boolean;
@@ -38,6 +41,9 @@ export type LegOption = {
 export type Leg = { from: LegPlace; to: LegPlace; km: number; options: LegOption[]; chosen: string };
 
 // ───────────── reference data ─────────────
+
+/** Added to every flight's time in the air: getting to the airport, check-in, security, bags and the trip into town. */
+export const AIRPORT_MIN = 150;
 
 const STRONG_RAIL = new Set(["CH", "AT", "DE", "NL", "BE", "LU", "FR", "IT", "ES", "CZ", "DK", "SE", "NO", "GB", "PL", "HU", "SK", "SI", "JP", "KR"]);
 const HIGH_SPEED = new Set(["FR", "ES", "IT", "DE", "BE", "NL", "GB", "JP", "KR", "CH", "AT"]);
@@ -164,8 +170,9 @@ export function everydayOptions(from: LegPlace, to: LegPlace): LegOption[] {
     const drive = Math.max(0, d - 90);
     opts.push({ ...base, id: "ferry", kind: "ferry", emoji: "⛴️", title: "Cook Strait ferry + drive", durationMin: Math.round(210 + 30 + ((drive * 1.3) / SPEED.bus) * 60),
       costUsd: [round5(60 + 0.06 * drive), round5(150 + 0.14 * drive)], links: [{ label: "Interislander", url: "https://www.interislander.co.nz/" }, rome2rio(from, to)] });
-    const dur = Math.round(150 + (Math.max(d, 150) / SPEED.flight) * 60);
-    opts.push({ ...base, id: "flight", kind: "flight", emoji: "✈️", title: "Flight", durationMin: dur,
+    const air = Math.round((Math.max(d, 150) / SPEED.flight) * 60);
+    const dur = AIRPORT_MIN + air;
+    opts.push({ ...base, id: "flight", kind: "flight", emoji: "✈️", title: "Flight", durationMin: dur, airMin: air,
       costUsd: [round5(50 + 0.06 * d), round5(130 + 0.12 * d)], links: [{ label: "Search flights", url: `https://www.google.com/travel/flights?q=${encodeURIComponent(`flights from ${from.name} to ${to.name}`)}` }, rome2rio(from, to)] });
     return opts.sort((a, b) => a.durationMin - b.durationMin);
   }
@@ -193,8 +200,9 @@ export function everydayOptions(from: LegPlace, to: LegPlace): LegOption[] {
   }
 
   if (d > 500 && !(sameRailWorld && d <= 600)) {
-    const dur = Math.round(150 + (d / SPEED.flight) * 60); // incl. airport time
-    opts.push({ ...base, id: "flight", kind: "flight", emoji: "✈️", title: "Flight", durationMin: dur,
+    const air = Math.round((d / SPEED.flight) * 60);
+    const dur = AIRPORT_MIN + air; // incl. airport time
+    opts.push({ ...base, id: "flight", kind: "flight", emoji: "✈️", title: "Flight", durationMin: dur, airMin: air,
       costUsd: [round5(50 + 0.06 * d), round5(130 + 0.12 * d)], links: [{ label: "Search flights", url: `https://www.google.com/travel/flights?q=${encodeURIComponent(`flights from ${from.name} to ${to.name}`)}` }, rome2rio(from, to)] });
   }
 
@@ -246,7 +254,7 @@ export function verifiedOptions(from: LegPlace, to: LegPlace): LegOption[] | nul
       const n = (seen.get(o.kind) ?? 0) + 1;
       seen.set(o.kind, n);
       return {
-        id: n === 1 ? o.kind : `${o.kind}-${n}`, kind: o.kind, emoji: o.emoji, title: known.reversed && o.back ? o.back : o.title, durationMin: o.durationMin,
+        id: n === 1 ? o.kind : `${o.kind}-${n}`, kind: o.kind, emoji: o.emoji, title: known.reversed && o.back ? o.back : o.title, durationMin: o.durationMin, airMin: o.airMin,
         changes: o.changes ?? null, live: false, fromOnly: o.fromOnly,
         costUsd: o.price ? localToUsd(o.price) : estimate(o.kind),
         priceLocal: o.price ? fmtLocal(o.price) : undefined,
@@ -280,10 +288,20 @@ export function chosenOption(leg: Pick<Leg, "options" | "chosen">) {
   return leg.options.find((o) => o.id === leg.chosen) ?? leg.options[0];
 }
 
-/** "🚆 1 h 48 · direct · ~$35–45" */
+/**
+ * "1h 48m", or for a flight "1h 55m flight, 4h 25m door to door": the door-to-door figure adds AIRPORT_MIN, and
+ * on its own next to "Direct flight" it read as time in the air.
+ */
+export function legTime(o: Pick<LegOption, "durationMin" | "airMin" | "fromOnly">): string {
+  const from = o.fromOnly ? "from " : "";
+  if (o.airMin) return `${from}${fmtDuration(o.airMin)} flight, ${fmtDuration(o.durationMin)} door to door`;
+  return `${from}${fmtDuration(o.durationMin)}`;
+}
+
+/** "🚆 1 h 48 · direct · ~$35–45" · "✈️ 1h 55m flight, 4h 25m door to door · ~$90–150" */
 export function optionSummary(o: LegOption, money: (usd: number) => string) {
   const parts = [
-    `${o.emoji} ${o.fromOnly ? "from " : ""}${fmtDuration(o.durationMin)}`,
+    `${o.emoji} ${legTime(o)}`,
     o.changes === 0 ? "direct" : o.changes ? `${o.changes} change${o.changes > 1 ? "s" : ""}` : null,
     o.priceLocal ?? `~${money(o.costUsd[0])}${o.costUsd[1] > o.costUsd[0] ? `–${money(o.costUsd[1])}` : ""}`,
   ];

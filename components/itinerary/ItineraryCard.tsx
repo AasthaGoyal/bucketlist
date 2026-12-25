@@ -7,6 +7,7 @@ import clsx from "clsx";
 import type { ItineraryItemRow, StopArrival } from "@/lib/schemas";
 import { LOCALE, SLOT_META, checkedAgo, fmtDuration, fmtMoney } from "@/lib/itinerary";
 import { costLabel, itemCost } from "@/lib/prices";
+import { legTime } from "@/lib/transport";
 
 export type DayOption = { day: number; label: string };
 
@@ -271,7 +272,7 @@ function JourneyCard({ item, currency, actions, dragProps, overlay, arrival }: {
                       }}
                       className="block w-full px-3 py-1.5 text-left text-sm hover:bg-surface-2 disabled:opacity-50"
                     >
-                      {opt.emoji} {opt.kind === "scenic" ? opt.title : opt.title} · {fmtDuration(opt.durationMin)}
+                      {opt.emoji} {opt.title} · {legTime(opt)}
                       {priceOf(opt.costUsd[0], opt.costUsd[1]) && <span className="text-muted"> · ~{priceOf(opt.costUsd[0], opt.costUsd[1])}</span>}
                       {opt.id === o?.id && " ✓"}
                     </button>

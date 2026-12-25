@@ -22,7 +22,10 @@ export type KnownOption = {
   title: string;
   /** the title when travelling the other way (between[1] → between[0]), when the wording depends on direction */
   back?: string;
+  /** Door to door, the figure used in every total. For a flight: time in the air + 150 min for airports. */
   durationMin: number;
+  /** Direct flights only: scheduled time in the air (durationMin is this + 150), shown next to the door-to-door time. */
+  airMin?: number;
   link: { label: string; url: string };
   changes?: number;
   fromOnly?: boolean;
@@ -115,11 +118,11 @@ export const KNOWN_LEGS: KnownLeg[] = [
   {
     between: ["Rotorua", "Wellington"],
     options: [
-      { kind: "flight", emoji: "✈️", title: "Direct flight (Air New Zealand)", durationMin: 75 + 150, link: { label: "Air New Zealand", url: "https://www.airnewzealand.co.nz/" } },
+      { kind: "flight", emoji: "✈️", title: "Direct flight (Air New Zealand)", airMin: 75, durationMin: 75 + 150, link: { label: "Air New Zealand", url: "https://www.airnewzealand.co.nz/" } },
       { kind: "bus", emoji: "🚗", title: "Drive", durationMin: 365, link: { label: "Driving route", url: "https://www.tourism.net.nz/new-zealand/about-new-zealand/driving-routes/rotorua/rotorua-wellington" } },
     ],
-    sources: ["https://www.flightsfrom.com/ROT-WLG", "https://www.tourism.net.nz/new-zealand/about-new-zealand/driving-routes/rotorua/rotorua-wellington"],
-    checked: "2026-12-06", // flight about 1 h 15 (plus airport time); drive about 450 km, 6 h
+    sources: ["https://www.flightconnections.com/flights-from-rot-to-wlg", "https://www.tourism.net.nz/new-zealand/about-new-zealand/driving-routes/rotorua/rotorua-wellington"],
+    checked: "2026-12-25", // flight: "fastest direct flight … 1 hour and 15 minutes", Air NZ only, non-stop (re-checked 25 Dec); drive checked 6 Dec, about 450 km, 6 h
   },
   {
     between: ["Queenstown", "Milford Sound"],
@@ -336,37 +339,37 @@ export const KNOWN_LEGS: KnownLeg[] = [
   },
   {
     between: ["Wellington", "Queenstown"],
-    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight (Air New Zealand, Jetstar)", durationMin: 80 + 150, link: { label: "Air New Zealand", url: "https://www.airnewzealand.com/en-nz/destination-queenstown" } }],
-    sources: ["https://www.airnewzealand.com/en-nz/destination-queenstown", "https://www.flightconnections.com/flights-from-wlg-to-zqn"],
-    checked: "2026-12-22", // 1 h 20 non-stop, plus 2 h 30 for airports
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight (Air New Zealand, Jetstar)", airMin: 85, durationMin: 85 + 150, link: { label: "Air New Zealand", url: "https://www.airnewzealand.com/en-nz/destination-queenstown" } }],
+    sources: ["https://www.flightconnections.com/flights-from-wlg-to-zqn"],
+    checked: "2026-12-25", // "fastest direct flight from Wellington to Queenstown takes 1 hour and 25 minutes" (NZ 605, JQ 279); Queenstown → Wellington is 1 h 20. Air NZ's own page gives no flight time.
   },
   {
     between: ["Auckland", "Queenstown"],
-    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight (Air New Zealand, Jetstar)", durationMin: 115 + 150, link: { label: "Air New Zealand", url: "https://www.airnewzealand.com/en-nz/destination-queenstown" } }],
-    sources: ["https://www.airnewzealand.com/en-nz/destination-queenstown", "https://www.flightconnections.com/flights-from-akl-to-zqn"],
-    checked: "2026-12-22", // 1 h 55 non-stop, plus 2 h 30 for airports
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight (Air New Zealand, Jetstar)", airMin: 115, durationMin: 115 + 150, link: { label: "Air New Zealand", url: "https://www.airnewzealand.com/en-nz/destination-queenstown" } }],
+    sources: ["https://www.flightconnections.com/flights-from-akl-to-zqn"],
+    checked: "2026-12-25", // "fastest direct flight from Auckland to Queenstown takes 1 hour and 55 minutes", Air NZ and Jetstar. Air NZ's own page gives no flight time.
   },
   {
     between: ["Chiang Mai", "Phuket"],
-    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight", durationMin: 125 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-cnx-to-hkt" } }],
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight", airMin: 125, durationMin: 125 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-cnx-to-hkt" } }],
     sources: ["https://www.flightconnections.com/flights-from-cnx-to-hkt"],
     checked: "2026-12-22", // fastest direct 2 h 05, plus 2 h 30 for airports
   },
   {
     between: ["Chiang Mai", "Krabi"],
-    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight", durationMin: 120 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-cnx-to-kbv" } }],
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight", airMin: 120, durationMin: 120 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-cnx-to-kbv" } }],
     sources: ["https://www.flightconnections.com/flights-from-cnx-to-kbv"],
     checked: "2026-12-22", // fastest direct 2 h, plus 2 h 30 for airports
   },
   {
     between: ["Bangkok", "Chiang Mai"],
-    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight (Don Mueang or Suvarnabhumi)", durationMin: 75 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-dmk-to-cnx" } }],
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight (Don Mueang or Suvarnabhumi)", airMin: 75, durationMin: 75 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-dmk-to-cnx" } }],
     sources: ["https://www.flightconnections.com/flights-from-dmk-to-cnx", "https://www.flightconnections.com/flights-from-bkk-to-cnx"],
     checked: "2026-12-22", // fastest direct 1 h 15 (Don Mueang), 1 h 20 (Suvarnabhumi), plus 2 h 30 for airports
   },
   {
     between: ["Hoi An", "Ho Chi Minh City"],
-    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight from Da Nang", back: "Direct flight to Da Nang", durationMin: 95 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-dad-to-sgn" } }],
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight from Da Nang", back: "Direct flight to Da Nang", airMin: 95, durationMin: 95 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-dad-to-sgn" } }],
     sources: ["https://www.flightconnections.com/flights-from-dad-to-sgn"],
     checked: "2026-12-22", // fastest direct 1 h 35, plus 2 h 30 for airports (not the drive to Da Nang)
   },
@@ -408,7 +411,7 @@ export const KNOWN_LEGS: KnownLeg[] = [
   },
   {
     between: ["Paris", "Nice"],
-    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight (Orly or Charles de Gaulle)", durationMin: 90 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-ory-to-nce" } }],
+    options: [{ kind: "flight", emoji: "✈️", title: "Direct flight (Orly or Charles de Gaulle)", airMin: 90, durationMin: 90 + 150, fromOnly: true, link: { label: "Flight times", url: "https://www.flightconnections.com/flights-from-ory-to-nce" } }],
     sources: ["https://www.flightconnections.com/flights-from-ory-to-nce", "https://www.flightconnections.com/flights-from-cdg-to-nce"],
     checked: "2026-12-22", // fastest direct 1 h 30 (Orly), 1 h 35 (CDG), plus 2 h 30 for airports
   },
