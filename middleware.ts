@@ -1,10 +1,20 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { isSignedOutOnly, needsSignIn } from "@/lib/route-access";
+import { isSignedOutOnly, isStaticPublic, needsSignIn } from "@/lib/route-access";
+import { hasAuthCookie } from "@/lib/session-signal";
 import { SOURCE_COOKIE, detectSource } from "@/lib/traffic-source";
 
 export async function middleware(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  // Cached public pages: no sign-in check (each one is a round trip to Supabase for signed-in visitors)
+  if (isStaticPublic(path)) return withSource(request, NextResponse.next({ request }));
+  // Landing page: the session cookie is enough to send someone to /home, which checks the session properly
+  if (path === "/") {
+    if (hasAuthCookie(request.headers.get("cookie") ?? "")) return withSource(request, redirectTo(request, "/home"));
+    return withSource(request, NextResponse.next({ request }));
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -23,7 +33,6 @@ export async function middleware(request: NextRequest) {
   );
 
   const { data } = await supabase.auth.getUser();
-  const path = request.nextUrl.pathname;
 
   if (!data.user && needsSignIn(path)) {
     const url = request.nextUrl.clone();
@@ -32,12 +41,18 @@ export async function middleware(request: NextRequest) {
     url.search = path === "/home" ? "" : `?next=${encodeURIComponent(next)}`;
     return NextResponse.redirect(url);
   }
-  if (data.user && isSignedOutOnly(path)) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/home";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
+  if (data.user && isSignedOutOnly(path)) return redirectTo(request, "/home");
+  return withSource(request, response);
+}
+
+function redirectTo(request: NextRequest, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  url.search = "";
+  return NextResponse.redirect(url);
+}
+
+function withSource(request: NextRequest, response: NextResponse) {
   // First page view from YouTube (?utm_source=youtube or a youtube.com / youtu.be referrer): remember it for the
   // session. No maxAge = a session cookie. Not httpOnly: the GA events read it in the browser.
   if (!request.cookies.has(SOURCE_COOKIE)) {
