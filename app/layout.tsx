@@ -5,6 +5,7 @@ import { SessionChrome } from "@/components/SessionChrome";
 import { Footer } from "@/components/Footer";
 import { ClickBeacon } from "@/components/analytics/ClickBeacon";
 import { TrafficSourceCookie } from "@/components/analytics/TrafficSourceCookie";
+import { ConsentBanner } from "@/components/analytics/ConsentBanner";
 import { Clarity } from "@/components/analytics/Clarity";
 import { clarityId } from "@/lib/clarity";
 import { NativeShell } from "@/components/native/NativeShell";
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <GoogleAnalytics id={gaId} />
           </>
         )}
+        <ConsentBanner />
         <NativeShell />
       </body>
     </html>

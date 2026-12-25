@@ -4,6 +4,7 @@
  * so no NEXT_PUBLIC_ variable is needed. Vercel Analytics keeps running alongside it.
  */
 
+import { CONSENT_DEFAULT_JS } from "./consent";
 import { sourceFromDocumentCookie } from "./traffic-source";
 
 /** The custom events from the brief. */
@@ -18,9 +19,15 @@ export function gaMeasurementId(raw = process.env.GA_MEASUREMENT_ID): string | n
 /**
  * Inline setup that runs while the HTML is parsed, before any React code: creates the gtag queue
  * so events from the very first moment are kept. gtag.js itself loads later, once the page is idle.
+ * Google's consent default comes first: denied (no cookies) for European visitors until they accept, granted for
+ * everyone else (lib/consent.ts).
  */
 export function gaBootstrap(id: string): string {
-  return `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${id}');`;
+  return (
+    `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}${CONSENT_DEFAULT_JS}` +
+    `gtag('consent','default',{analytics_storage:g,ad_storage:g,ad_user_data:g,ad_personalization:g});` +
+    `gtag('js',new Date());gtag('config','${id}');`
+  );
 }
 
 type Gtag = (...args: unknown[]) => void;

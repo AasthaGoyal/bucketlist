@@ -10,6 +10,10 @@ import { LogoArt } from "@/components/Logo";
 import { DreamSlideshow, type Slide } from "@/components/home/DreamSlideshow";
 import { Postcard } from "@/components/postcard/Postcard";
 import { YOUTUBE_CHANNEL } from "@/lib/guide/videos";
+import { ConsentedScript } from "@/components/analytics/ConsentedScript";
+
+const TRAVELPAYOUTS_SRC = "https://emrldtp.cc/NjA4MDA1.js?t=608005";
+const TRAVELPAYOUTS_ATTRS = { "data-cmp-ab": "2" };
 
 const GUIDES = ["japan", "italy", "switzerland", "thailand", "greece", "new-zealand"];
 
@@ -58,8 +62,9 @@ export default function Landing() {
   return (
     <div className="space-y-16">
       {/* Travelpayouts site verification ("Drive"). Homepage only on purpose: it auto-rewrites travel links, and our
-          own partner links elsewhere are built by lib/affiliates.ts. React hoists this async script into <head>. */}
-      <script async src="https://emrldtp.cc/NjA4MDA1.js?t=608005" data-cmp-ab="2" />
+          own partner links elsewhere are built by lib/affiliates.ts. It may set cookies, so it waits for consent from
+          European visitors (lib/consent.ts). */}
+      <ConsentedScript src={TRAVELPAYOUTS_SRC} attrs={TRAVELPAYOUTS_ATTRS} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSON_LD) }} />
       <SkyHero className="pb-14 pt-10 sm:pb-20 sm:pt-14">
         <div className="grid items-center gap-8 md:grid-cols-[1.15fr_1fr]">

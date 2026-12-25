@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { CookieSettingsButton } from "@/components/analytics/ConsentBanner";
 import { YOUTUBE_CHANNEL } from "@/lib/guide/videos";
 
 /** Our social profiles. Add Instagram / Pinterest here once they exist. */
@@ -19,6 +20,7 @@ export function Footer({ blog = false }: { blog?: boolean }) {
           <Link href="/terms" className="hover:text-brand">Terms</Link>
           <Link href="/privacy" className="hover:text-brand">Privacy</Link>
           <Link href="/disclosure" className="hover:text-brand">Disclosure</Link>
+          <CookieSettingsButton />
           {SOCIALS.map((s) => (
             <a key={s.name} href={s.href} target="_blank" rel="noopener me" aria-label={s.label} title={s.label} className="inline-flex items-center hover:text-brand">
               <YouTubeIcon />

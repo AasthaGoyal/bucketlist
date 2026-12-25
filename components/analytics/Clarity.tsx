@@ -3,6 +3,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { clarityBlocked, isClarityId } from "@/lib/clarity";
 import { isBotUserAgent } from "@/lib/bots";
+import { consentFromCookie } from "@/lib/consent";
 
 type ClarityFn = ((...args: unknown[]) => void) & { q?: unknown[] };
 declare global {
@@ -15,7 +16,8 @@ const MASK = "input, textarea, select, [contenteditable]";
  * Microsoft Clarity (heatmaps and session replays). Loads only when the layout passes an `id` (CLARITY_ID is set), never for bots,
  * and never on /admin, /login, /signup or /account: landing there doesn't load it, and moving there stops it for
  * the rest of the visit. Everything people type is masked (data-clarity-mask on every form field).
- * No consent signal is sent, so for visitors from the EEA, UK and Switzerland Clarity runs without cookies.
+ * Consent: once a visitor has chosen on the cookie banner (lib/consent.ts) Clarity is told; until then, for visitors
+ * from the EEA, UK and Switzerland it runs without cookies, as Microsoft does by default.
  */
 export function Clarity({ id }: { id: string | null }) {
   const path = usePathname() ?? "/";
@@ -36,6 +38,8 @@ export function Clarity({ id }: { id: string | null }) {
     }))).observe(document.body, { childList: true, subtree: true });
     const c: ClarityFn = (...args) => { (c.q = c.q ?? []).push(args); };
     window.clarity = c;
+    const choice = consentFromCookie(document.cookie);
+    if (choice) c("consentv2", { ad_Storage: "denied", analytics_Storage: choice });
     const s = document.createElement("script");
     s.async = true;
     s.src = `https://www.clarity.ms/tag/${id}`;

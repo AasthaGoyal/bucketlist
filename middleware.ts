@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { isSignedOutOnly, needsSignIn } from "@/lib/route-access";
 import { SOURCE_COOKIE, detectSource } from "@/lib/traffic-source";
+import { CONSENT_COOKIE, EUROPE_COUNTRIES } from "@/lib/consent";
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
@@ -46,6 +47,9 @@ function redirectTo(request: NextRequest, pathname: string) {
 function withSource(request: NextRequest, response: NextResponse) {
   // First page view from YouTube (?utm_source=youtube or a youtube.com / youtu.be referrer): remember it for the
   // session. No maxAge = a session cookie. Not httpOnly: the GA events read it in the browser.
+  // European visitors (by Vercel's IP country): only after they accept cookies on the banner (lib/consent.ts)
+  const inEurope = EUROPE_COUNTRIES.has(request.headers.get("x-vercel-ip-country") ?? "");
+  if (inEurope && request.cookies.get(CONSENT_COOKIE)?.value !== "granted") return response;
   if (!request.cookies.has(SOURCE_COOKIE)) {
     const source = detectSource(request.nextUrl, request.headers.get("referer"));
     if (source) response.cookies.set(SOURCE_COOKIE, source, { path: "/", sameSite: "lax", secure: request.nextUrl.protocol === "https:" });
