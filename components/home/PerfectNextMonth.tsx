@@ -10,6 +10,8 @@ export type MonthCard = {
   flag: string;
   spot: string;
   img: string | null;
+  /** phone-sized 4:3 crops (inspoSrcSet card), so phones don't download the 960px photo */
+  srcSet?: string;
   kind: "best" | "shoulder";
   bestLabel: string;
   days: number;
@@ -28,7 +30,7 @@ export function PerfectNextMonth({ month, cards, onList }: { month: string; card
       </div>
       <div className="no-scrollbar -mx-4 flex snap-x gap-5 overflow-x-auto px-4 pb-4 pt-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3">
         {cards.map((c) => (
-          <Postcard key={c.id} img={c.img} alt={`${c.spot}, ${c.name}`} caption={`${c.spot}, ${c.name}`} stamp={c.flag} className="w-[78vw] max-w-[340px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+          <Postcard key={c.id} img={c.img} srcSet={c.srcSet} sizes="(min-width: 640px) 360px, 78vw" alt={`${c.spot}, ${c.name}`} caption={`${c.spot}, ${c.name}`} stamp={c.flag} className="w-[78vw] max-w-[340px] shrink-0 snap-start sm:w-auto sm:max-w-none">
             <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
               {c.kind === "best" ? (
                 <span className="rounded-full bg-sun-tint px-2.5 py-1 font-semibold text-ink">✨ Best time to go</span>

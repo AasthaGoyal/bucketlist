@@ -3,7 +3,7 @@ import { getUser } from "@/lib/supabase/server";
 import type { TripRow, TripStopRow } from "@/lib/schemas";
 import { LOCALE, defaultTripTitle, tripPhase } from "@/lib/itinerary";
 import { COUNTRIES } from "@/lib/guide/destinations";
-import { INSPO, inspoPhoto, inspoSrcSet, monthName, perfectIn, quoteFor, whyItFits } from "@/lib/inspiration";
+import { INSPO, inspoPhoto, inspoSrcSet, monthName, perfectIn, quoteFor, slidePhoneSrcSet, whyItFits } from "@/lib/inspiration";
 import { bestLabel } from "@/lib/climate";
 import { flag } from "@/lib/guide/search";
 import { photoFor } from "@/lib/photos";
@@ -77,6 +77,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     flag: p.flag,
     spot: p.inspo.spot,
     img: inspoPhoto(p.id, 960)?.url ?? null,
+    srcSet: inspoSrcSet(p.id, { card: "4:3" }),
     kind: p.kind,
     bestLabel: p.bestLabel,
     days: p.days,
@@ -197,6 +198,7 @@ function slideFor(id: string, k: number): Slide {
     flag: flag(c.iso2),
     img: photo.url,
     srcSet: inspoSrcSet(id),
+    phoneSrcSet: slidePhoneSrcSet(id),
     credit: photo.credit,
     page: photo.page,
     best: bestLabel(i.best),

@@ -13,6 +13,8 @@ export type Slide = {
   img: string;
   /** optional srcset so phones get a phone-sized photo */
   srcSet?: string;
+  /** optional phone srcset, cropped to the phone box's shape (slidePhoneSrcSet) */
+  phoneSrcSet?: string;
   credit: string;
   page: string;
   best: string;
@@ -102,9 +104,9 @@ export function DreamSlideshow({ slides, onList = [], signedIn = true }: { slide
     >
       <div className="relative h-[460px] sm:h-[520px]">
         {slides.map((sl, k) => ready.has(k) && (
-          // eslint-disable-next-line @next/next/no-img-element
+          <picture key={sl.id}>
+          {sl.phoneSrcSet && <source media="(max-width: 639px)" srcSet={sl.phoneSrcSet} sizes="100vw" />}
           <img
-            key={sl.id}
             src={sl.img}
             srcSet={sl.srcSet}
             sizes="(min-width: 1152px) 1152px, 100vw"
@@ -118,6 +120,7 @@ export function DreamSlideshow({ slides, onList = [], signedIn = true }: { slide
             )}
             aria-hidden={k !== i}
           />
+          </picture>
         ))}
         {/* scrim so white text always reads */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#06213f]/90 via-[#06213f]/35 to-transparent" aria-hidden />

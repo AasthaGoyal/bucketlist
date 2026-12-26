@@ -214,7 +214,8 @@ export const HERO_SIZES = "(min-width: 896px) 896px, 100vw";
 export function inspoSrcSet(id: string, opts: { hero?: boolean; card?: "16:9" | "4:3" } = {}): string | undefined {
   const u = (UNSPLASH as Record<string, UnsplashPick | undefined>)[id];
   // thumbnails: cropped to the card's shape at the source (a portrait original would otherwise be 3× the bytes)
-  if (u && opts.card) return [480, 640, 760].map((w) => `${unsplashUrl(u.raw, w, 55, opts.card)} ${w}w`).join(", ");
+  // 240/320 steps: the homepage guide cards show at ~80px (≈140px at 1.75×), and 480 was 3× the bytes needed
+  if (u && opts.card) return [240, 320, 480, 640, 760].map((w) => `${unsplashUrl(u.raw, w, 55, opts.card)} ${w}w`).join(", ");
   // Unsplash resizes to any width: phone steps at lower quality (looks the same on a phone, far fewer bytes).
   // Guide headers are a wide strip, so they're cropped to 16:9 at the source instead of downloading the full photo.
   if (u) return [480, 720, 960, 1280].map((w) => `${unsplashUrl(u.raw, w, opts.hero ? 60 : 65, opts.hero ? "16:9" : undefined)} ${w}w`).join(", ");
@@ -222,6 +223,17 @@ export function inspoSrcSet(id: string, opts: { hero?: boolean; card?: "16:9" | 
   const urls = ws.map((w) => inspoPhoto(id, w)?.url);
   if (urls.some((u) => !u) || new Set(urls).size < ws.length) return undefined; // e.g. a small Wikimedia original
   return urls.map((u, k) => `${u} ${ws[k]}w`).join(", ");
+}
+
+/**
+ * Phone srcset for the dream slideshow (a ~380×460 box on phones): cropped to 4:5 at the source, so a phone
+ * downloads the part it shows rather than a full-width landscape photo (≈15–60 KB less per photo).
+ * undefined when there's no Unsplash original.
+ */
+export function slidePhoneSrcSet(id: string): string | undefined {
+  const u = (UNSPLASH as Record<string, UnsplashPick | undefined>)[id];
+  if (!u) return undefined;
+  return [480, 640, 760].map((w) => `${unsplashUrl(u.raw, w, 50, "4:5")} ${w}w`).join(", ");
 }
 
 /** Phones get a shorter (2:1) hero than tablets and desktops, matching `aspect-[2/1] sm:aspect-…` on the frame. */
