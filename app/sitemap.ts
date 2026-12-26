@@ -40,6 +40,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...(allVideos().length ? [{ url: `${SITE_URL}/videos`, lastModified: d(allVideos()[0].publishedAt.slice(0, 10)), changeFrequency: "weekly" as const, priority: 0.6 }] : []),
     { url: `${SITE_URL}/explore`, lastModified: d(CONTENT_UPDATED.explore), changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/terms`, lastModified: d(CONTENT_UPDATED.legal), changeFrequency: "yearly", priority: 0.2 },
-    { url: `${SITE_URL}/privacy`, lastModified: d(CONTENT_UPDATED.legal), changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE_URL}/privacy`, lastModified: d(CONTENT_UPDATED.privacy), changeFrequency: "yearly", priority: 0.2 },
   ];
 }
